@@ -663,6 +663,47 @@
 
         <!-- Main Content Viewport -->
         <main class="flex-1 w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-5 sm:space-y-6">
+          <!-- Firestore Error Banner (Permission Denied / Network / Timeout) -->
+          <div
+            id="firestore-error-banner"
+            role="alert"
+            class="hidden surface-card rounded-2xl border-rose-500/35 bg-rose-500/10 p-4 sm:p-5 animate-fade-up"
+          >
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-start gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-rose-500/15 text-rose-500 flex items-center justify-center shrink-0">
+                  <i data-lucide="wifi-off" id="firestore-error-icon" class="w-4 h-4"></i>
+                </div>
+                <div class="min-w-0">
+                  <h3 id="firestore-error-title" class="text-sm font-display font-bold text-rose-700 dark:text-rose-300">
+                    Firestore Connection Error
+                  </h3>
+                  <p id="firestore-error-message" class="text-xs text-rose-700/90 dark:text-rose-200/85 mt-0.5 leading-relaxed">
+                    Unable to sync with Firestore database.
+                  </p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                <button
+                  type="button"
+                  id="firestore-retry-btn"
+                  class="tactile h-9 px-3.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap"
+                >
+                  <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                  <span>Retry</span>
+                </button>
+                <button
+                  type="button"
+                  id="firestore-dismiss-btn"
+                  aria-label="Dismiss error banner"
+                  class="tactile h-9 w-9 rounded-xl border border-rose-500/25 text-rose-600 dark:text-rose-300 hover:bg-rose-500/15 flex items-center justify-center"
+                >
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
           <!-- =============================================================== -->
           <!-- VIEW A: OVERVIEW & 2x2 MOBILE / 4-COL PC KPI GRID               -->
           <!-- =============================================================== -->
@@ -1834,11 +1875,13 @@
       let auth = null;
       let db = null;
 
+      const FIRESTORE_DATABASE_ID = 'ai-studio-android-malikmob-a950c929-dbb9-4892-ba21-542442acb55';
+
       if (!resolved.isPlaceholder) {
         try {
           app = initializeApp(resolved.config);
           auth = getAuth(app);
-          db = getFirestore(app);
+          db = getFirestore(app, FIRESTORE_DATABASE_ID);
         } catch (err) {
           console.error('Firebase initialization error:', err);
         }
@@ -1870,6 +1913,7 @@
           rate: 250,
         },
         unsubscribeShopkeepers: null,
+        loadingTimeoutId: null,
       };
 
       // DOM Helpers
@@ -2123,10 +2167,80 @@
         showToast('Opened Local Sandbox Preview', 'info');
       }
 
+      function hideFirestoreError() {
+        const banner = $('firestore-error-banner');
+        if (banner) banner.classList.add('hidden');
+      }
+
+      function showFirestoreError(err, source = 'shopkeepers') {
+        const code = String(err?.code || '').toLowerCase();
+        const rawMsg = String(err?.message || 'Unknown Firestore error.');
+        const isPermission = code.includes('permission-denied') || rawMsg.toLowerCase().includes('permission');
+        const isNetwork =
+          code.includes('unavailable') ||
+          code.includes('deadline-exceeded') ||
+          rawMsg.toLowerCase().includes('offline') ||
+          rawMsg.toLowerCase().includes('network');
+
+        let title = 'Firestore Sync Error';
+        let detail = rawMsg;
+        let icon = 'alert-octagon';
+
+        if (isPermission) {
+          title = 'Firestore Permission Denied';
+          detail = `Access blocked on database "${FIRESTORE_DATABASE_ID}" (${source}). Verify your Firestore Security Rules allow authenticated Super Admin reads/writes for "${state.user?.email || 'this account'}".`;
+          icon = 'shield-alert';
+        } else if (isNetwork) {
+          title = 'Firestore Network / Offline Error';
+          detail = `Could not reach database "${FIRESTORE_DATABASE_ID}". Check your internet connection or firewall and click Retry. (${rawMsg})`;
+          icon = 'wifi-off';
+        }
+
+        $('firestore-error-title').textContent = title;
+        $('firestore-error-message').textContent = detail;
+        const iconHolder = $('firestore-error-icon');
+        if (iconHolder && iconHolder.parentElement) {
+          iconHolder.parentElement.innerHTML = `<i data-lucide="${icon}" id="firestore-error-icon" class="w-4 h-4"></i>`;
+        }
+        $('firestore-error-banner').classList.remove('hidden');
+        refreshIcons();
+      }
+
+      $('firestore-retry-btn').addEventListener('click', () => {
+        hideFirestoreError();
+        subscribeFirestoreData();
+      });
+
+      $('firestore-dismiss-btn').addEventListener('click', hideFirestoreError);
+
       function subscribeFirestoreData() {
-        if (!db) return;
+        if (!db) {
+          state.loading = false;
+          renderAll();
+          showFirestoreError(new Error('Firestore client is not initialized. Check firebaseConfig.'), 'init');
+          return;
+        }
+
+        hideFirestoreError();
         state.loading = true;
         renderAll();
+
+        if (state.loadingTimeoutId) {
+          clearTimeout(state.loadingTimeoutId);
+        }
+        state.loadingTimeoutId = setTimeout(() => {
+          if (state.loading) {
+            state.loading = false;
+            renderAll();
+            showFirestoreError(
+              {
+                code: 'unavailable',
+                message: 'Timed out waiting for Firestore response. The network may be offline or the named database ID may be unreachable.',
+              },
+              'shopkeepers'
+            );
+          }
+        }, 12000);
 
         getDoc(doc(db, 'app_config', 'qr_provisioning'))
           .then((snap) => {
@@ -2138,6 +2252,10 @@
           })
           .catch((err) => {
             console.warn('Could not read app_config/qr_provisioning:', err);
+            const code = String(err?.code || '').toLowerCase();
+            if (code.includes('permission-denied') || code.includes('unavailable')) {
+              showFirestoreError(err, 'app_config/qr_provisioning');
+            }
           });
 
         if (state.unsubscribeShopkeepers) state.unsubscribeShopkeepers();
@@ -2145,15 +2263,25 @@
         state.unsubscribeShopkeepers = onSnapshot(
           q,
           (snapshot) => {
+            if (state.loadingTimeoutId) {
+              clearTimeout(state.loadingTimeoutId);
+              state.loadingTimeoutId = null;
+            }
+            hideFirestoreError();
             state.shopkeepers = snapshot.docs.map((d) => normalizeShopkeeper(d.id, d.data()));
             state.loading = false;
             renderAll();
           },
           (err) => {
+            if (state.loadingTimeoutId) {
+              clearTimeout(state.loadingTimeoutId);
+              state.loadingTimeoutId = null;
+            }
             state.loading = false;
             renderAll();
             console.error('Firestore shopkeepers listener error:', err);
-            showToast(`Firestore sync error: ${err.message}`, 'error');
+            showFirestoreError(err, 'shopkeepers');
+            showToast(`Firestore error: ${err.code || err.message}`, 'error');
           }
         );
       }
@@ -3384,10 +3512,15 @@
 
       document.querySelectorAll('[data-action="sign-out"]').forEach((btn) => {
         btn.addEventListener('click', async () => {
+          if (state.loadingTimeoutId) {
+            clearTimeout(state.loadingTimeoutId);
+            state.loadingTimeoutId = null;
+          }
           if (state.unsubscribeShopkeepers) {
             state.unsubscribeShopkeepers();
             state.unsubscribeShopkeepers = null;
           }
+          hideFirestoreError();
           if (state.isDemoMode) {
             state.isDemoMode = false;
             state.user = null;
@@ -3416,10 +3549,15 @@
             populateSettingsForm();
             subscribeFirestoreData();
           } else {
+            if (state.loadingTimeoutId) {
+              clearTimeout(state.loadingTimeoutId);
+              state.loadingTimeoutId = null;
+            }
             if (state.unsubscribeShopkeepers) {
               state.unsubscribeShopkeepers();
               state.unsubscribeShopkeepers = null;
             }
+            hideFirestoreError();
             $('app-shell').classList.add('hidden');
             $('login-screen').classList.remove('hidden');
           }
