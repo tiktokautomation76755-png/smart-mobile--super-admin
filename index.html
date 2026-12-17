@@ -16,7 +16,7 @@
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
 
-    <!-- Prevent theme flash before paint -->
+    <!-- Prevent theme flash before paint (Default: Obsidian-Midnight Dark) -->
     <script>
       (function () {
         try {
@@ -29,11 +29,11 @@
       })();
     </script>
 
-    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+    <!-- Google Fonts: Plus Jakarta Sans (Display/KPIs), Inter (Body), JetBrains Mono (Codes) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
       rel="stylesheet"
     />
 
@@ -45,12 +45,15 @@
         theme: {
           extend: {
             fontFamily: {
-              sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+              sans: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
+              display: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
               mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
             },
             colors: {
-              slate: {
-                950: '#070B14',
+              obsidian: {
+                canvas: '#09090b',
+                card: '#121216',
+                elevated: '#18181f',
               },
             },
           },
@@ -63,155 +66,247 @@
 
     <style>
       :root {
-        --glass-bg: rgba(255, 255, 255, 0.84);
-        --glass-bg-elevated: rgba(255, 255, 255, 0.94);
-        --glass-border: rgba(15, 23, 42, 0.08);
-        --glass-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.08);
+        --bg-canvas: #f8fafc;
+        --bg-card: #ffffff;
+        --bg-card-hover: #fcfcfd;
+        --border-card: rgba(15, 23, 42, 0.07);
+        --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -12px rgba(15, 23, 42, 0.07);
+        --glass-fixed: rgba(255, 255, 255, 0.86);
+        --glass-modal: rgba(255, 255, 255, 0.96);
         --shimmer-base: rgba(148, 163, 184, 0.16);
-        --shimmer-highlight: rgba(255, 255, 255, 0.55);
+        --shimmer-highlight: rgba(255, 255, 255, 0.7);
       }
 
       html.dark {
-        --glass-bg: rgba(15, 23, 42, 0.68);
-        --glass-bg-elevated: rgba(15, 23, 42, 0.88);
-        --glass-border: rgba(148, 163, 184, 0.14);
-        --glass-shadow: 0 16px 40px -16px rgba(2, 6, 23, 0.65);
-        --shimmer-base: rgba(30, 41, 59, 0.72);
-        --shimmer-highlight: rgba(51, 65, 85, 0.55);
+        --bg-canvas: #09090b;
+        --bg-card: #121216;
+        --bg-card-hover: #16161c;
+        --border-card: rgba(255, 255, 255, 0.08);
+        --shadow-card: 0 12px 32px -16px rgba(0, 0, 0, 0.65);
+        --glass-fixed: rgba(18, 18, 22, 0.82);
+        --glass-modal: rgba(18, 18, 22, 0.94);
+        --shimmer-base: rgba(255, 255, 255, 0.05);
+        --shimmer-highlight: rgba(255, 255, 255, 0.11);
+      }
+
+      html {
+        scroll-behavior: smooth;
+        -webkit-tap-highlight-color: transparent;
       }
 
       body {
-        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        background-color: var(--bg-canvas);
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      h1, h2, h3, h4, .font-display {
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
       }
 
       .tabular-nums {
         font-variant-numeric: tabular-nums;
       }
 
-      /* Glassmorphism Surfaces */
-      .glass-panel {
-        background: var(--glass-bg);
-        backdrop-filter: blur(18px);
-        -webkit-backdrop-filter: blur(18px);
-        border: 1px solid var(--glass-border);
-        box-shadow: var(--glass-shadow);
+      /* Solid High-Performance Elevated Cards (Zero backdrop-filter on scrolling cards for 120fps) */
+      .surface-card {
+        background-color: var(--bg-card);
+        border: 1px solid var(--border-card);
+        box-shadow: var(--shadow-card);
       }
 
-      .glass-modal {
-        background: var(--glass-bg-elevated);
-        backdrop-filter: blur(24px);
-        -webkit-backdrop-filter: blur(24px);
-        border: 1px solid var(--glass-border);
-        box-shadow: 0 24px 60px -15px rgba(2, 6, 23, 0.5);
+      /* Fixed Glass Chrome Only (Header, Sidebar, Floating Mobile Dock, Modals) */
+      .fixed-glass {
+        background-color: var(--glass-fixed);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border-color: var(--border-card);
+        transform: translate3d(0, 0, 0);
       }
 
-      /* Ambient Background Mesh */
-      .ambient-canvas {
+      .modal-glass {
+        background-color: var(--glass-modal);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid var(--border-card);
+        box-shadow: 0 28px 70px -16px rgba(0, 0, 0, 0.65);
+        will-change: transform, opacity;
+      }
+
+      .floating-dock {
+        background-color: var(--glass-fixed);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid var(--border-card);
+        box-shadow: 0 18px 44px -10px rgba(0, 0, 0, 0.55);
+        transform: translate3d(0, 0, 0);
+        will-change: transform, opacity;
+      }
+
+      /* Ambient Login Mesh */
+      .ambient-login {
         background-image:
-          radial-gradient(680px circle at 12% 8%, rgba(16, 185, 129, 0.09), transparent 55%),
-          radial-gradient(640px circle at 88% 12%, rgba(99, 102, 241, 0.11), transparent 55%),
-          radial-gradient(560px circle at 50% 95%, rgba(16, 185, 129, 0.05), transparent 60%);
+          radial-gradient(620px circle at 15% 15%, rgba(124, 58, 237, 0.16), transparent 60%),
+          radial-gradient(560px circle at 85% 80%, rgba(6, 182, 212, 0.14), transparent 60%);
       }
 
-      html:not(.dark) .ambient-canvas {
+      html:not(.dark) .ambient-login {
         background-image:
-          radial-gradient(680px circle at 12% 8%, rgba(16, 185, 129, 0.07), transparent 55%),
-          radial-gradient(640px circle at 88% 12%, rgba(99, 102, 241, 0.08), transparent 55%);
+          radial-gradient(620px circle at 15% 15%, rgba(124, 58, 237, 0.08), transparent 60%),
+          radial-gradient(560px circle at 85% 80%, rgba(6, 182, 212, 0.08), transparent 60%);
       }
 
-      /* Animations (Compositor-Only) */
-      @keyframes fadeUp {
+      /* 120fps Compositor-Only Keyframes (transform + opacity only) */
+      @keyframes fadeUpScale {
         from {
           opacity: 0;
-          transform: translateY(10px);
+          transform: translate3d(0, 10px, 0) scale(0.985);
         }
         to {
           opacity: 1;
-          transform: translateY(0);
+          transform: translate3d(0, 0, 0) scale(1);
         }
       }
 
-      @keyframes modalIn {
+      @keyframes modalSheetMobile {
         from {
           opacity: 0;
-          transform: scale(0.96) translateY(8px);
+          transform: translate3d(0, 32px, 0);
         }
         to {
           opacity: 1;
-          transform: scale(1) translateY(0);
+          transform: translate3d(0, 0, 0);
         }
       }
 
-      @keyframes toastIn {
+      @keyframes modalPopDesktop {
         from {
           opacity: 0;
-          transform: translateY(12px) scale(0.97);
+          transform: translate3d(0, 10px, 0) scale(0.95);
         }
         to {
           opacity: 1;
-          transform: translateY(0) scale(1);
+          transform: translate3d(0, 0, 0) scale(1);
         }
       }
 
-      @keyframes shimmer {
+      @keyframes toastSlide {
+        from {
+          opacity: 0;
+          transform: translate3d(0, -10px, 0) scale(0.96);
+        }
+        to {
+          opacity: 1;
+          transform: translate3d(0, 0, 0) scale(1);
+        }
+      }
+
+      @keyframes shimmerSlide {
         0% {
-          background-position: -200% 0;
+          transform: translate3d(-100%, 0, 0);
         }
         100% {
-          background-position: 200% 0;
+          transform: translate3d(100%, 0, 0);
+        }
+      }
+
+      @keyframes pulseRing {
+        0%, 100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+        50% {
+          opacity: 0.45;
+          transform: scale(1.35);
         }
       }
 
       .animate-fade-up {
-        animation: fadeUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+        animation: fadeUpScale 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
       }
 
-      .stagger-1 { animation-delay: 40ms; }
-      .stagger-2 { animation-delay: 80ms; }
-      .stagger-3 { animation-delay: 120ms; }
-      .stagger-4 { animation-delay: 160ms; }
+      .stagger-1 { animation-delay: 25ms; }
+      .stagger-2 { animation-delay: 55ms; }
+      .stagger-3 { animation-delay: 85ms; }
+      .stagger-4 { animation-delay: 115ms; }
 
       .animate-modal-in {
-        animation: modalIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+        animation: modalSheetMobile 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+
+      @media (min-width: 640px) {
+        .animate-modal-in {
+          animation: modalPopDesktop 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
       }
 
       .animate-toast-in {
-        animation: toastIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+        animation: toastSlide 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+        will-change: transform, opacity;
       }
 
-      .skeleton-shimmer {
-        background: linear-gradient(
-          90deg,
-          var(--shimmer-base) 25%,
-          var(--shimmer-highlight) 50%,
-          var(--shimmer-base) 75%
-        );
-        background-size: 200% 100%;
-        animation: shimmer 1.4s infinite linear;
+      .active-pulse-dot {
+        animation: pulseRing 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
       }
 
-      /* Glowing Status Badges */
-      .status-glow-active {
-        box-shadow: 0 0 18px -4px rgba(16, 185, 129, 0.45);
+      /* GPU-only shimmer skeleton using transform */
+      .skeleton-box {
+        position: relative;
+        overflow: hidden;
+        background-color: var(--shimmer-base);
+      }
+      .skeleton-box::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, transparent, var(--shimmer-highlight), transparent);
+        animation: shimmerSlide 1.3s infinite linear;
+        will-change: transform;
       }
 
-      .status-glow-blocked {
-        box-shadow: 0 0 18px -4px rgba(244, 63, 94, 0.42);
+      /* GPU Sliding Filter Pill */
+      .segmented-pill-track {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .segmented-pill-indicator {
+        position: absolute;
+        top: 4px;
+        bottom: 4px;
+        left: 4px;
+        width: calc((100% - 8px) / 3);
+        border-radius: 0.625rem;
+        transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+        will-change: transform;
+        pointer-events: none;
       }
 
-      /* Respect Reduced Motion */
+      /* Tactile button feel */
+      .tactile {
+        transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), opacity 140ms ease, background-color 140ms ease, border-color 140ms ease;
+      }
+      .tactile:active {
+        transform: scale(0.97);
+      }
+
       @media (prefers-reduced-motion: reduce) {
         .animate-fade-up,
         .animate-modal-in,
         .animate-toast-in,
-        .skeleton-shimmer {
+        .active-pulse-dot,
+        .skeleton-box::after {
           animation: none !important;
+        }
+        .segmented-pill-indicator,
+        .tactile {
+          transition: none !important;
         }
       }
 
-      /* Custom Scrollbar */
+      /* Subtle Scrollbars */
       ::-webkit-scrollbar {
         width: 6px;
         height: 6px;
@@ -220,7 +315,7 @@
         background: transparent;
       }
       ::-webkit-scrollbar-thumb {
-        background: rgba(148, 163, 184, 0.28);
+        background: rgba(148, 163, 184, 0.25);
         border-radius: 9999px;
       }
       ::-webkit-scrollbar-thumb:hover {
@@ -229,14 +324,12 @@
     </style>
   </head>
 
-  <body
-    class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 ambient-canvas transition-colors duration-200 selection:bg-emerald-500/20 selection:text-emerald-600 dark:selection:text-emerald-300"
-  >
-    <!-- Toast Container -->
+  <body class="min-h-screen text-slate-900 dark:text-zinc-100 selection:bg-violet-500/25 selection:text-violet-600 dark:selection:text-cyan-300">
+    <!-- Toast Notification Stack -->
     <div
       id="toast-container"
       aria-live="polite"
-      class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-[90] flex flex-col gap-2 pointer-events-none"
+      class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-[95] flex flex-col gap-2 pointer-events-none"
     ></div>
 
     <!-- ===================================================================== -->
@@ -244,22 +337,20 @@
     <!-- ===================================================================== -->
     <section
       id="login-screen"
-      class="min-h-screen w-full flex items-center justify-center p-4 sm:p-6 relative overflow-hidden"
+      class="min-h-screen w-full flex items-center justify-center p-4 sm:p-6 relative overflow-hidden ambient-login"
     >
       <div class="w-full max-w-md animate-fade-up relative z-10">
-        <!-- Theme Toggle on Login -->
+        <!-- Brand Header & Theme Toggle -->
         <div class="flex items-center justify-between mb-6">
           <div class="flex items-center gap-3">
-            <div
-              class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20"
-            >
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-violet-600 to-cyan-500 flex items-center justify-center text-white shadow-lg shadow-violet-600/25">
               <i data-lucide="shield-check" class="w-5 h-5"></i>
             </div>
             <div>
-              <h1 class="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+              <h1 class="text-lg font-display font-bold tracking-tight text-slate-900 dark:text-white">
                 EMI Locker Console
               </h1>
-              <p class="text-xs text-slate-500 dark:text-slate-400">Super Admin Access Portal</p>
+              <p class="text-xs text-slate-500 dark:text-zinc-400">Super Admin Access</p>
             </div>
           </div>
 
@@ -267,7 +358,7 @@
             type="button"
             data-action="toggle-theme"
             aria-label="Toggle color theme"
-            class="h-10 w-10 rounded-xl glass-panel flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+            class="tactile h-10 w-10 rounded-xl surface-card flex items-center justify-center text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
           >
             <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
             <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
@@ -275,131 +366,136 @@
         </div>
 
         <!-- Login Card -->
-        <div class="glass-panel rounded-2xl p-6 sm:p-8">
-          <div class="mb-6">
-            <h2 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
-              Sign in to Super Admin
-            </h2>
-            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-              Authenticate with your Firebase Super Admin credentials to manage shopkeepers and device locks.
-            </p>
-          </div>
+        <div class="surface-card rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+          <div class="pointer-events-none absolute -top-20 -right-20 w-44 h-44 rounded-full bg-violet-600/15 blur-2xl"></div>
+          <div class="pointer-events-none absolute -bottom-20 -left-20 w-44 h-44 rounded-full bg-cyan-500/10 blur-2xl"></div>
 
-          <!-- Placeholder Config Notice (Only visible when FIREBASE_CONFIG has placeholder values) -->
-          <div
-            id="placeholder-config-banner"
-            class="hidden mb-5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-800 dark:text-amber-200"
-          >
-            <div class="flex items-start gap-2.5">
-              <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-500 shrink-0 mt-0.5"></i>
-              <div class="space-y-2 flex-1">
-                <p class="font-semibold">Firebase Config Placeholder Active</p>
-                <p class="text-amber-700/90 dark:text-amber-200/80 leading-relaxed">
-                  Paste your Android app's <code class="font-mono font-semibold">firebaseConfig</code> at the top of <code class="font-mono">index.html</code>, or connect below to test live.
-                </p>
-                <div class="flex flex-wrap gap-2 pt-1">
-                  <button
-                    type="button"
-                    id="open-config-modal-btn"
-                    class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 font-medium text-amber-900 dark:text-amber-100 transition-colors whitespace-nowrap"
-                  >
-                    Connect Config Now
-                  </button>
-                  <button
-                    type="button"
-                    id="enter-demo-mode-btn"
-                    class="px-3 py-1.5 rounded-lg bg-slate-900/10 dark:bg-white/10 hover:bg-slate-900/20 dark:hover:bg-white/20 font-medium text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap"
-                  >
-                    Preview UI (Local Sandbox)
-                  </button>
+          <div class="relative z-10">
+            <div class="mb-6">
+              <h2 class="text-xl font-display font-bold tracking-tight text-slate-900 dark:text-white">
+                Sign in to Super Admin
+              </h2>
+              <p class="text-sm text-slate-500 dark:text-zinc-400 mt-1">
+                Authenticate with Firebase Email & Password to manage shopkeepers, billing, and device locks.
+              </p>
+            </div>
+
+            <!-- Placeholder Config Notice (Only visible if config has placeholder) -->
+            <div
+              id="placeholder-config-banner"
+              class="hidden mb-5 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-800 dark:text-amber-200"
+            >
+              <div class="flex items-start gap-2.5">
+                <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-500 shrink-0 mt-0.5"></i>
+                <div class="space-y-2 flex-1">
+                  <p class="font-semibold">Firebase Config Placeholder Active</p>
+                  <p class="text-amber-700/90 dark:text-amber-200/80 leading-relaxed">
+                    Paste your <code class="font-mono font-semibold">firebaseConfig</code> in <code class="font-mono">index.html</code> or connect below.
+                  </p>
+                  <div class="flex flex-wrap gap-2 pt-1">
+                    <button
+                      type="button"
+                      id="open-config-modal-btn"
+                      class="tactile px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 font-medium text-amber-900 dark:text-amber-100 whitespace-nowrap"
+                    >
+                      Connect Config
+                    </button>
+                    <button
+                      type="button"
+                      id="enter-demo-mode-btn"
+                      class="tactile px-3 py-1.5 rounded-lg bg-slate-900/10 dark:bg-white/10 hover:bg-slate-900/20 dark:hover:bg-white/20 font-medium text-slate-800 dark:text-zinc-100 whitespace-nowrap"
+                    >
+                      Preview UI
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
 
-          <!-- Auth Error Alert -->
-          <div
-            id="login-error"
-            class="hidden mb-5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-xs text-rose-700 dark:text-rose-300 flex items-start gap-2.5"
-          >
-            <i data-lucide="alert-circle" class="w-4 h-4 text-rose-500 shrink-0 mt-0.5"></i>
-            <span id="login-error-text">Authentication failed. Please check your credentials.</span>
-          </div>
-
-          <form id="login-form" class="space-y-4">
-            <div>
-              <label for="login-email" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                Admin Email
-              </label>
-              <div class="relative">
-                <i
-                  data-lucide="mail"
-                  class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                ></i>
-                <input
-                  id="login-email"
-                  type="email"
-                  required
-                  autocomplete="email"
-                  placeholder="admin@yourdomain.com"
-                  class="w-full h-11 pl-10 pr-4 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label for="login-password" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                Password
-              </label>
-              <div class="relative">
-                <i
-                  data-lucide="lock"
-                  class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
-                ></i>
-                <input
-                  id="login-password"
-                  type="password"
-                  required
-                  autocomplete="current-password"
-                  placeholder="Enter your password"
-                  class="w-full h-11 pl-10 pr-11 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all"
-                />
-                <button
-                  type="button"
-                  id="toggle-password-btn"
-                  aria-label="Toggle password visibility"
-                  class="absolute right-2.5 top-1/2 -translate-y-1/2 h-8 w-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
-                >
-                  <i data-lucide="eye" class="w-4 h-4" id="password-eye-icon"></i>
-                </button>
-              </div>
-            </div>
-
-            <div class="flex items-center justify-between pt-1">
-              <label class="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 cursor-pointer select-none">
-                <input
-                  id="remember-session"
-                  type="checkbox"
-                  checked
-                  class="w-4 h-4 rounded border-slate-300 dark:border-slate-700 text-emerald-500 focus:ring-emerald-500/40 bg-transparent"
-                />
-                <span>Keep me signed in</span>
-              </label>
-            </div>
-
-            <button
-              id="login-submit-btn"
-              type="submit"
-              class="w-full h-11 rounded-xl bg-gradient-to-r from-emerald-500 to-indigo-600 hover:from-emerald-400 hover:to-indigo-500 text-white text-sm font-semibold shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition-all active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed"
+            <!-- Auth Error Alert -->
+            <div
+              id="login-error"
+              class="hidden mb-5 rounded-2xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-xs text-rose-700 dark:text-rose-300 flex items-start gap-2.5"
             >
-              <span id="login-btn-text">Sign In to Dashboard</span>
-              <i data-lucide="arrow-right" class="w-4 h-4" id="login-btn-icon"></i>
-            </button>
-          </form>
+              <i data-lucide="alert-circle" class="w-4 h-4 text-rose-500 shrink-0 mt-0.5"></i>
+              <span id="login-error-text">Authentication failed. Please check your credentials.</span>
+            </div>
+
+            <form id="login-form" class="space-y-4">
+              <div>
+                <label for="login-email" class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
+                  Admin Email
+                </label>
+                <div class="relative">
+                  <i
+                    data-lucide="mail"
+                    class="w-4 h-4 text-slate-400 dark:text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  ></i>
+                  <input
+                    id="login-email"
+                    type="email"
+                    required
+                    autocomplete="email"
+                    placeholder="admin@yourdomain.com"
+                    class="w-full h-11 pl-10 pr-4 rounded-xl bg-slate-50 dark:bg-obsidian-canvas/80 border border-slate-200 dark:border-white/10 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500 transition-colors"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label for="login-password" class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
+                  Password
+                </label>
+                <div class="relative">
+                  <i
+                    data-lucide="lock"
+                    class="w-4 h-4 text-slate-400 dark:text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  ></i>
+                  <input
+                    id="login-password"
+                    type="password"
+                    required
+                    autocomplete="current-password"
+                    placeholder="Enter your password"
+                    class="w-full h-11 pl-10 pr-11 rounded-xl bg-slate-50 dark:bg-obsidian-canvas/80 border border-slate-200 dark:border-white/10 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500 transition-colors"
+                  />
+                  <button
+                    type="button"
+                    id="toggle-password-btn"
+                    aria-label="Toggle password visibility"
+                    class="tactile absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200"
+                  >
+                    <i data-lucide="eye" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between pt-1">
+                <label class="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-zinc-400 cursor-pointer select-none">
+                  <input
+                    id="remember-session"
+                    type="checkbox"
+                    checked
+                    class="w-4 h-4 rounded border-slate-300 dark:border-white/20 text-violet-600 focus:ring-violet-500/40 bg-transparent"
+                  />
+                  <span>Keep me signed in</span>
+                </label>
+              </div>
+
+              <button
+                id="login-submit-btn"
+                type="submit"
+                class="tactile w-full h-11 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 hover:from-violet-500 hover:to-cyan-400 text-white text-sm font-semibold shadow-lg shadow-violet-600/25 flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                <span id="login-btn-text">Sign In to Dashboard</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </button>
+            </form>
+          </div>
         </div>
 
-        <p class="text-center text-xs text-slate-500 dark:text-slate-500 mt-5">
-          Protected by Firebase Authentication · Direct Firestore Sync
+        <p class="text-center text-xs text-slate-500 dark:text-zinc-500 mt-5">
+          Protected by Firebase Authentication · Real-time Firestore Sync
         </p>
       </div>
     </section>
@@ -409,17 +505,13 @@
     <!-- ===================================================================== -->
     <div id="app-shell" class="hidden min-h-screen flex flex-col lg:flex-row">
       <!-- Desktop Fixed Sidebar (PC) -->
-      <aside
-        class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 glass-panel border-r border-t-0 border-b-0 border-l-0 z-30"
-      >
+      <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 fixed-glass border-r z-30">
         <!-- Brand Header -->
-        <div class="h-16 px-5 flex items-center gap-3 border-b border-slate-200/70 dark:border-slate-800/80 shrink-0">
-          <div
-            class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-emerald-500/20 shrink-0"
-          >
+        <div class="h-16 px-5 flex items-center gap-3 border-b border-slate-200/70 dark:border-white/[0.07] shrink-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-600 to-cyan-500 flex items-center justify-center text-white shadow-md shadow-violet-600/25 shrink-0">
             <i data-lucide="shield-check" class="w-4 h-4"></i>
           </div>
-          <span class="text-base font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap truncate">
+          <span class="text-base font-display font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap truncate">
             EMI Locker
           </span>
         </div>
@@ -429,16 +521,18 @@
           <button
             type="button"
             data-nav="overview"
-            class="nav-item w-full h-11 px-3.5 rounded-xl flex items-center gap-3 text-sm font-medium transition-all whitespace-nowrap"
+            class="nav-item tactile w-full h-11 px-3.5 rounded-xl flex items-center justify-between text-sm font-medium whitespace-nowrap"
           >
-            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
-            <span>Overview</span>
+            <span class="flex items-center gap-3">
+              <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+              <span>Overview</span>
+            </span>
           </button>
 
           <button
             type="button"
             data-nav="shopkeepers"
-            class="nav-item w-full h-11 px-3.5 rounded-xl flex items-center justify-between text-sm font-medium transition-all whitespace-nowrap"
+            class="nav-item tactile w-full h-11 px-3.5 rounded-xl flex items-center justify-between text-sm font-medium whitespace-nowrap"
           >
             <span class="flex items-center gap-3">
               <i data-lucide="store" class="w-4 h-4 shrink-0"></i>
@@ -446,7 +540,7 @@
             </span>
             <span
               id="sidebar-shopkeeper-count"
-              class="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400"
+              class="font-mono text-xs tabular-nums px-2 py-0.5 rounded-md bg-slate-200/70 dark:bg-white/[0.07] text-slate-700 dark:text-zinc-300"
             >
               0
             </span>
@@ -455,25 +549,27 @@
           <button
             type="button"
             data-nav="settings"
-            class="nav-item w-full h-11 px-3.5 rounded-xl flex items-center gap-3 text-sm font-medium transition-all whitespace-nowrap"
+            class="nav-item tactile w-full h-11 px-3.5 rounded-xl flex items-center justify-between text-sm font-medium whitespace-nowrap"
           >
-            <i data-lucide="sliders-horizontal" class="w-4 h-4 shrink-0"></i>
-            <span>Global Settings</span>
+            <span class="flex items-center gap-3">
+              <i data-lucide="sliders-horizontal" class="w-4 h-4 shrink-0"></i>
+              <span>Global Settings</span>
+            </span>
           </button>
         </nav>
 
         <!-- Sidebar Bottom Account & Theme -->
-        <div class="p-3.5 border-t border-slate-200/70 dark:border-slate-800/80 space-y-2.5 shrink-0">
-          <div class="px-2.5 py-2 rounded-xl bg-slate-100/80 dark:bg-slate-900/60 flex items-center gap-2.5">
+        <div class="p-3.5 border-t border-slate-200/70 dark:border-white/[0.07] space-y-2.5 shrink-0">
+          <div class="px-3 py-2.5 rounded-xl bg-slate-100/90 dark:bg-white/[0.04] border border-slate-200/60 dark:border-white/[0.06] flex items-center gap-2.5">
             <div
-              class="w-8 h-8 rounded-lg bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-semibold text-xs shrink-0"
+              class="w-8 h-8 rounded-full bg-gradient-to-br from-violet-600 to-cyan-500 text-white flex items-center justify-center font-display font-bold text-xs shrink-0"
               id="admin-avatar-initials"
             >
               SA
             </div>
             <div class="min-w-0 flex-1">
-              <p class="text-xs font-semibold text-slate-900 dark:text-white truncate">Super Admin</p>
-              <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate" id="admin-email-display">
+              <p class="text-xs font-display font-semibold text-slate-900 dark:text-white truncate">Super Admin</p>
+              <p class="text-[11px] text-slate-500 dark:text-zinc-400 truncate" id="admin-email-display">
                 admin@domain.com
               </p>
             </div>
@@ -483,10 +579,10 @@
             <button
               type="button"
               data-action="toggle-theme"
-              class="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/50 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+              class="tactile h-10 px-3 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-white/[0.03] hover:bg-slate-100 dark:hover:bg-white/[0.07] text-xs font-medium text-slate-700 dark:text-zinc-300 flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
-              <i data-lucide="sun" class="w-3.5 h-3.5 hidden dark:block"></i>
-              <i data-lucide="moon" class="w-3.5 h-3.5 block dark:hidden"></i>
+              <i data-lucide="sun" class="w-3.5 h-3.5 hidden dark:block text-amber-400"></i>
+              <i data-lucide="moon" class="w-3.5 h-3.5 block dark:hidden text-violet-600"></i>
               <span class="dark:hidden">Dark</span>
               <span class="hidden dark:inline">Light</span>
             </button>
@@ -494,7 +590,7 @@
             <button
               type="button"
               data-action="sign-out"
-              class="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/50 hover:bg-rose-500/10 hover:border-rose-500/30 hover:text-rose-600 dark:hover:text-rose-400 text-xs font-medium text-slate-700 dark:text-slate-300 flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+              class="tactile h-10 px-3 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-white/[0.03] hover:bg-rose-500/10 hover:border-rose-500/30 hover:text-rose-600 dark:hover:text-rose-400 text-xs font-medium text-slate-700 dark:text-zinc-300 flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
               <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
               <span>Sign Out</span>
@@ -504,33 +600,29 @@
       </aside>
 
       <!-- Main Workspace Column -->
-      <div class="flex-1 lg:pl-64 flex flex-col min-h-screen pb-20 lg:pb-8">
+      <div class="flex-1 lg:pl-64 flex flex-col min-h-screen pb-28 lg:pb-10">
         <!-- Sticky Top Header (Mobile & Desktop) -->
-        <header
-          class="sticky top-0 z-20 h-14 lg:h-16 px-4 sm:px-6 lg:px-8 glass-panel border-t-0 border-l-0 border-r-0 flex items-center justify-between gap-4"
-        >
+        <header class="sticky top-0 z-20 h-14 lg:h-16 px-4 sm:px-6 lg:px-8 fixed-glass border-b flex items-center justify-between gap-4">
           <div class="flex items-center gap-3 min-w-0">
-            <div
-              class="lg:hidden w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-indigo-600 flex items-center justify-center text-white shrink-0"
-            >
+            <div class="lg:hidden w-8 h-8 rounded-xl bg-gradient-to-br from-violet-600 to-cyan-500 flex items-center justify-center text-white shrink-0 shadow-sm shadow-violet-600/20">
               <i data-lucide="shield-check" class="w-4 h-4"></i>
             </div>
             <div class="min-w-0">
               <h2
                 id="header-page-title"
-                class="text-base lg:text-lg font-bold tracking-tight text-slate-900 dark:text-white truncate"
+                class="text-base lg:text-lg font-display font-bold tracking-tight text-slate-900 dark:text-white truncate"
               >
-                Overview
+                Dashboard Overview
               </h2>
             </div>
           </div>
 
-          <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
             <!-- Demo Badge when running in Local Sandbox -->
             <button
               type="button"
               id="demo-mode-exit-btn"
-              class="hidden h-9 px-3 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-semibold items-center gap-1.5 whitespace-nowrap hover:bg-amber-500/25 transition-colors"
+              class="hidden tactile h-9 px-3 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-semibold items-center gap-1.5 whitespace-nowrap hover:bg-amber-500/25"
             >
               <i data-lucide="flask-conical" class="w-3.5 h-3.5"></i>
               <span class="hidden sm:inline">Local Sandbox</span>
@@ -542,17 +634,17 @@
               type="button"
               data-action="toggle-theme"
               aria-label="Toggle theme"
-              class="lg:hidden h-10 w-10 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/60 flex items-center justify-center text-slate-600 dark:text-slate-300"
+              class="tactile lg:hidden h-10 w-10 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white/80 dark:bg-white/[0.04] flex items-center justify-center text-slate-600 dark:text-zinc-300"
             >
-              <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
-              <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+              <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+              <i data-lucide="moon" class="w-4 h-4 block dark:hidden text-violet-600"></i>
             </button>
 
             <button
               type="button"
               data-action="sign-out"
               aria-label="Sign out"
-              class="lg:hidden h-10 w-10 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/60 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-rose-500"
+              class="tactile lg:hidden h-10 w-10 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white/80 dark:bg-white/[0.04] flex items-center justify-center text-slate-600 dark:text-zinc-300 hover:text-rose-500"
             >
               <i data-lucide="log-out" class="w-4 h-4"></i>
             </button>
@@ -561,7 +653,7 @@
             <button
               type="button"
               id="header-add-shopkeeper-btn"
-              class="h-10 px-3.5 sm:px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-indigo-600 hover:from-emerald-400 hover:to-indigo-500 text-white text-xs sm:text-sm font-semibold shadow-md shadow-emerald-500/20 flex items-center gap-2 transition-all active:scale-[0.98] whitespace-nowrap shrink-0"
+              class="tactile h-10 px-3.5 sm:px-4 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 hover:from-violet-500 hover:to-cyan-400 text-white text-xs sm:text-sm font-semibold shadow-md shadow-violet-600/25 flex items-center gap-2 whitespace-nowrap shrink-0"
             >
               <i data-lucide="plus" class="w-4 h-4"></i>
               <span>Add Shopkeeper</span>
@@ -570,71 +662,72 @@
         </header>
 
         <!-- Main Content Viewport -->
-        <main class="flex-1 w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-6">
+        <main class="flex-1 w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-5 sm:space-y-6">
           <!-- =============================================================== -->
-          <!-- VIEW A: OVERVIEW & KPI CARDS                                    -->
+          <!-- VIEW A: OVERVIEW & 2x2 MOBILE / 4-COL PC KPI GRID               -->
           <!-- =============================================================== -->
-          <div id="view-overview" class="space-y-6">
-            <!-- 4 KPI Cards -->
-            <div id="kpi-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-              <!-- Populated dynamically (with skeleton loading state initially) -->
+          <div id="view-overview" class="space-y-5 sm:space-y-6">
+            <!-- Vibrant 2x2 KPI Grid on Mobile, 4-column on PC -->
+            <div id="kpi-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              <!-- Populated dynamically -->
             </div>
 
-            <!-- Expiring / Low Token Watchlist + Quick Action Strip -->
+            <!-- Attention Required + Current Provisioning Rate -->
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 animate-fade-up stagger-3">
-              <div class="glass-panel rounded-2xl p-5 lg:col-span-2">
+              <div class="surface-card rounded-2xl p-5 lg:col-span-2">
                 <div class="flex items-center justify-between gap-4 mb-4">
                   <div>
-                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">
+                    <h3 class="text-sm font-display font-bold text-slate-900 dark:text-white">
                       Attention Required
                     </h3>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    <p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
                       Low token balances (≤ 3) and monthly plans expiring within 7 days
                     </p>
                   </div>
                   <button
                     type="button"
                     data-nav="shopkeepers"
-                    class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline whitespace-nowrap shrink-0"
+                    class="tactile text-xs font-semibold text-violet-600 dark:text-cyan-400 hover:underline whitespace-nowrap shrink-0"
                   >
                     View all
                   </button>
                 </div>
-                <div id="attention-list" class="divide-y divide-slate-200/70 dark:divide-slate-800/80">
+                <div id="attention-list" class="divide-y divide-slate-200/70 dark:divide-white/[0.06]">
                   <!-- Populated dynamically -->
                 </div>
               </div>
 
-              <div class="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-4">
-                <div>
-                  <h3 class="text-sm font-bold text-slate-900 dark:text-white">
-                    Current Provisioning Rate
+              <div class="surface-card rounded-2xl p-5 flex flex-col justify-between gap-4 relative overflow-hidden">
+                <div class="pointer-events-none absolute -top-12 -right-12 w-32 h-32 rounded-full bg-emerald-500/12 blur-2xl"></div>
+                <div class="relative z-10">
+                  <h3 class="text-sm font-display font-bold text-slate-900 dark:text-white">
+                    Provisioning Rate
                   </h3>
-                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
                     Synced from <code class="font-mono">app_config/qr_provisioning</code>
                   </p>
                   <div class="mt-4 flex items-baseline gap-2">
                     <span
                       id="overview-token-price"
-                      class="text-3xl font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400"
+                      class="text-3xl font-display font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400"
                     >
-                      ₹250
+                      Rs. 250
                     </span>
-                    <span class="text-xs text-slate-500 dark:text-slate-400">/ device token</span>
+                    <span class="text-xs text-slate-500 dark:text-zinc-400">/ device token</span>
                   </div>
-                  <div class="mt-3 text-xs text-slate-600 dark:text-slate-400 space-y-1">
+                  <div class="mt-3.5 text-xs text-slate-600 dark:text-zinc-400 space-y-1.5">
                     <p class="truncate">
-                      APK: <span id="overview-apk-url" class="font-mono text-slate-800 dark:text-slate-200">Not configured</span>
+                      APK: <span id="overview-apk-url" class="font-mono text-slate-800 dark:text-zinc-200">Not configured</span>
                     </p>
                     <p class="truncate">
-                      Package: <span id="overview-pkg-name" class="font-mono text-slate-800 dark:text-slate-200">com.emilocker.dpc</span>
+                      Package: <span id="overview-pkg-name" class="font-mono text-slate-800 dark:text-zinc-200">com.aistudio.smartmobilefinance.pkzmxq</span>
                     </p>
                   </div>
                 </div>
                 <button
                   type="button"
                   data-nav="settings"
-                  class="w-full h-10 px-4 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white/70 dark:bg-slate-900/60 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center justify-center gap-2 transition-colors"
+                  class="tactile relative z-10 w-full h-10 px-4 rounded-xl border border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-white/[0.04] hover:bg-slate-100 dark:hover:bg-white/[0.08] text-xs font-semibold text-slate-800 dark:text-zinc-200 flex items-center justify-center gap-2"
                 >
                   <i data-lucide="settings-2" class="w-4 h-4"></i>
                   <span>Configure Global Settings</span>
@@ -645,23 +738,22 @@
 
           <!-- =============================================================== -->
           <!-- VIEW B: SHOPKEEPERS DIRECTORY & BILLING CONTROLS                -->
-          <!-- (Shown in both Overview below KPIs and full Shopkeepers tab)    -->
           <!-- =============================================================== -->
           <section id="view-shopkeepers" class="space-y-4 animate-fade-up stagger-4">
             <!-- Filter & Search Toolbar -->
-            <div class="glass-panel rounded-2xl p-4 space-y-3">
+            <div class="surface-card rounded-2xl p-4 space-y-3.5">
               <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <!-- Search Input -->
                 <div class="relative flex-1 max-w-md">
                   <i
                     data-lucide="search"
-                    class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    class="w-4 h-4 text-slate-400 dark:text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                   ></i>
                   <input
                     id="search-input"
                     type="search"
                     placeholder="Search shopkeeper by name, phone, or email..."
-                    class="w-full h-10 pl-10 pr-4 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700/80 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition-all"
+                    class="w-full h-10 pl-10 pr-4 rounded-xl bg-slate-50 dark:bg-obsidian-canvas/80 border border-slate-200 dark:border-white/10 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-violet-500/40 focus:border-violet-500 transition-colors"
                   />
                 </div>
 
@@ -670,7 +762,7 @@
                   <select
                     id="sort-select"
                     aria-label="Sort shopkeepers"
-                    class="h-10 px-3 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700/80 text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                    class="h-10 px-3 rounded-xl bg-slate-50 dark:bg-obsidian-canvas/80 border border-slate-200 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-violet-500/40"
                   >
                     <option value="newest">Sort: Newest First</option>
                     <option value="devices">Sort: Most Locked Devices</option>
@@ -681,7 +773,7 @@
                   <button
                     type="button"
                     id="export-csv-btn"
-                    class="h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white/80 dark:bg-slate-900/70 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+                    class="tactile h-10 px-3.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.04] hover:bg-slate-100 dark:hover:bg-white/[0.08] text-xs font-semibold text-slate-700 dark:text-zinc-200 flex items-center gap-1.5 whitespace-nowrap shrink-0"
                   >
                     <i data-lucide="download" class="w-3.5 h-3.5"></i>
                     <span>Export CSV</span>
@@ -689,72 +781,82 @@
                 </div>
               </div>
 
-              <!-- Segmented Filter Bars -->
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1 border-t border-slate-200/70 dark:border-slate-800/80">
-                <div class="flex items-center gap-3 flex-wrap">
-                  <!-- Status Filter -->
-                  <div class="inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-900/80 border border-slate-200/60 dark:border-slate-800">
+              <!-- GPU Sliding Pill Filter Bars -->
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2.5 border-t border-slate-200/70 dark:border-white/[0.06]">
+                <div class="flex items-center gap-2.5 flex-wrap">
+                  <!-- Status Filter with GPU Sliding Pill -->
+                  <div class="segmented-pill-track p-1 rounded-xl bg-slate-100 dark:bg-obsidian-canvas border border-slate-200/70 dark:border-white/[0.07] w-full sm:w-64">
+                    <div
+                      id="status-pill-indicator"
+                      class="segmented-pill-indicator bg-white dark:bg-obsidian-elevated shadow-sm border border-slate-200/60 dark:border-white/10"
+                      style="transform: translate3d(0%, 0, 0);"
+                    ></div>
                     <button
                       type="button"
                       data-filter-status="all"
-                      class="status-filter-btn h-8 px-3 rounded-lg text-xs font-semibold transition-all whitespace-nowrap"
+                      class="status-filter-btn relative z-10 h-8 px-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap"
                     >
-                      All Status
+                      All
                     </button>
                     <button
                       type="button"
                       data-filter-status="active"
-                      class="status-filter-btn h-8 px-3 rounded-lg text-xs font-semibold transition-all whitespace-nowrap"
+                      class="status-filter-btn relative z-10 h-8 px-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap"
                     >
                       Active
                     </button>
                     <button
                       type="button"
                       data-filter-status="blocked"
-                      class="status-filter-btn h-8 px-3 rounded-lg text-xs font-semibold transition-all whitespace-nowrap"
+                      class="status-filter-btn relative z-10 h-8 px-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap"
                     >
                       Blocked
                     </button>
                   </div>
 
-                  <!-- Billing Mode Filter -->
-                  <div class="inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-900/80 border border-slate-200/60 dark:border-slate-800">
+                  <!-- Billing Mode Filter with GPU Sliding Pill -->
+                  <div class="segmented-pill-track p-1 rounded-xl bg-slate-100 dark:bg-obsidian-canvas border border-slate-200/70 dark:border-white/[0.07] w-full sm:w-64">
+                    <div
+                      id="billing-pill-indicator"
+                      class="segmented-pill-indicator bg-white dark:bg-obsidian-elevated shadow-sm border border-slate-200/60 dark:border-white/10"
+                      style="transform: translate3d(0%, 0, 0);"
+                    ></div>
                     <button
                       type="button"
                       data-filter-billing="all"
-                      class="billing-filter-btn h-8 px-3 rounded-lg text-xs font-semibold transition-all whitespace-nowrap"
+                      class="billing-filter-btn relative z-10 h-8 px-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap"
                     >
                       All Plans
                     </button>
                     <button
                       type="button"
                       data-filter-billing="tokens"
-                      class="billing-filter-btn h-8 px-3 rounded-lg text-xs font-semibold transition-all whitespace-nowrap"
+                      class="billing-filter-btn relative z-10 h-8 px-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap"
                     >
-                      Token Mode
+                      Tokens
                     </button>
                     <button
                       type="button"
                       data-filter-billing="monthly"
-                      class="billing-filter-btn h-8 px-3 rounded-lg text-xs font-semibold transition-all whitespace-nowrap"
+                      class="billing-filter-btn relative z-10 h-8 px-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap"
                     >
-                      Monthly Mode
+                      Monthly
                     </button>
                   </div>
                 </div>
 
-                <p class="text-xs text-slate-500 dark:text-slate-400 tabular-nums" id="results-summary">
+                <p class="text-xs text-slate-500 dark:text-zinc-400 tabular-nums" id="results-summary">
                   Showing 0 shopkeepers
                 </p>
               </div>
             </div>
 
-            <!-- PC Interactive Table (hidden on mobile < md) -->
-            <div class="hidden md:block glass-panel rounded-2xl overflow-hidden">
+            <!-- PC Interactive Table (hidden < md) -->
+            <div class="hidden md:block surface-card rounded-2xl overflow-hidden">
               <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                   <thead>
-                    <tr class="border-b border-slate-200/80 dark:border-slate-800/90 text-[11px] font-semibold tracking-wider text-slate-500 dark:text-slate-400 uppercase bg-slate-50/60 dark:bg-slate-900/40">
+                    <tr class="border-b border-slate-200/80 dark:border-white/[0.07] text-[11px] font-semibold tracking-wider text-slate-500 dark:text-zinc-400 uppercase bg-slate-50/80 dark:bg-white/[0.02]">
                       <th class="py-3.5 px-4">Shopkeeper</th>
                       <th class="py-3.5 px-4">Status</th>
                       <th class="py-3.5 px-4">Plan & Balance</th>
@@ -765,7 +867,7 @@
                   </thead>
                   <tbody
                     id="shopkeepers-table-body"
-                    class="divide-y divide-slate-200/70 dark:divide-slate-800/70 text-sm"
+                    class="divide-y divide-slate-200/70 dark:divide-white/[0.06] text-sm"
                   >
                     <!-- Rows rendered via JS -->
                   </tbody>
@@ -779,28 +881,26 @@
             </div>
 
             <!-- Empty State -->
-            <div id="shopkeepers-empty-state" class="hidden glass-panel rounded-2xl p-10 text-center">
-              <div
-                class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800/80 flex items-center justify-center mx-auto mb-3 text-slate-400"
-              >
+            <div id="shopkeepers-empty-state" class="hidden surface-card rounded-2xl p-10 text-center">
+              <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-white/[0.05] flex items-center justify-center mx-auto mb-3 text-slate-400 dark:text-zinc-400">
                 <i data-lucide="store" class="w-6 h-6"></i>
               </div>
-              <h3 class="text-base font-bold text-slate-900 dark:text-white">No shopkeepers found</h3>
-              <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
+              <h3 class="text-base font-display font-bold text-slate-900 dark:text-white">No shopkeepers found</h3>
+              <p class="text-sm text-slate-500 dark:text-zinc-400 mt-1 max-w-sm mx-auto">
                 Add your first shopkeeper account or clear your active search and status filters.
               </p>
               <div class="mt-5 flex items-center justify-center gap-3">
                 <button
                   type="button"
                   id="clear-filters-btn"
-                  class="hidden h-10 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300"
+                  class="tactile hidden h-10 px-4 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-700 dark:text-zinc-300"
                 >
                   Clear Filters
                 </button>
                 <button
                   type="button"
                   id="empty-add-shopkeeper-btn"
-                  class="h-10 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-semibold flex items-center gap-1.5"
+                  class="tactile h-10 px-4 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 text-white text-xs font-semibold flex items-center gap-1.5"
                 >
                   <i data-lucide="plus" class="w-4 h-4"></i>
                   <span>Add First Shopkeeper</span>
@@ -815,64 +915,64 @@
           <section id="view-settings" class="hidden space-y-6 animate-fade-up">
             <div class="grid grid-cols-1 xl:grid-cols-5 gap-6">
               <!-- Settings Form -->
-              <form id="global-settings-form" class="xl:col-span-3 glass-panel rounded-2xl p-5 sm:p-6 space-y-5">
-                <div class="flex items-start justify-between gap-4 pb-4 border-b border-slate-200/70 dark:border-slate-800/80">
+              <form id="global-settings-form" class="xl:col-span-3 surface-card rounded-2xl p-5 sm:p-6 space-y-5">
+                <div class="flex items-start justify-between gap-4 pb-4 border-b border-slate-200/70 dark:border-white/[0.07]">
                   <div>
-                    <h3 class="text-base font-bold text-slate-900 dark:text-white">
+                    <h3 class="text-base font-display font-bold text-slate-900 dark:text-white">
                       Global Billing & QR Provisioning Config
                     </h3>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    <p class="text-xs text-slate-500 dark:text-zinc-400 mt-1">
                       Saved directly to Firestore document <code class="font-mono">app_config/qr_provisioning</code>
                     </p>
                   </div>
                   <button
                     type="button"
                     id="reset-settings-defaults-btn"
-                    class="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+                    class="tactile h-9 px-3 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-medium text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-white/[0.06] whitespace-nowrap"
                   >
                     Reset Defaults
                   </button>
                 </div>
 
-                <!-- Pricing & APK Release -->
+                <!-- Pricing & Support Phone -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label for="cfg-token-price" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                    <label for="cfg-token-price" class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
                       Default Token Price (Rs. / Device)
                     </label>
                     <div class="relative">
-                      <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-mono text-slate-400">₹</span>
+                      <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-mono font-semibold text-slate-400 dark:text-zinc-500">Rs.</span>
                       <input
                         id="cfg-token-price"
                         type="number"
                         min="1"
                         step="1"
                         required
-                        class="w-full h-11 pl-8 pr-4 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-sm font-mono tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                        class="w-full h-11 pl-11 pr-4 rounded-xl bg-slate-50 dark:bg-obsidian-canvas/80 border border-slate-200 dark:border-white/10 text-sm font-mono tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/40"
                       />
                     </div>
                     <div class="flex items-center gap-1.5 mt-2">
-                      <button type="button" data-preset-price="250" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/15 hover:text-emerald-600 dark:hover:text-emerald-400 text-[11px] font-mono font-medium transition-colors">₹250</button>
-                      <button type="button" data-preset-price="275" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/15 hover:text-emerald-600 dark:hover:text-emerald-400 text-[11px] font-mono font-medium transition-colors">₹275</button>
-                      <button type="button" data-preset-price="300" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/15 hover:text-emerald-600 dark:hover:text-emerald-400 text-[11px] font-mono font-medium transition-colors">₹300</button>
+                      <button type="button" data-preset-price="250" class="tactile px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/[0.06] hover:bg-violet-500/15 hover:text-violet-600 dark:hover:text-cyan-300 text-[11px] font-mono font-medium">Rs. 250</button>
+                      <button type="button" data-preset-price="275" class="tactile px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/[0.06] hover:bg-violet-500/15 hover:text-violet-600 dark:hover:text-cyan-300 text-[11px] font-mono font-medium">Rs. 275</button>
+                      <button type="button" data-preset-price="300" class="tactile px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-white/[0.06] hover:bg-violet-500/15 hover:text-violet-600 dark:hover:text-cyan-300 text-[11px] font-mono font-medium">Rs. 300</button>
                     </div>
                   </div>
 
                   <div>
-                    <label for="cfg-support-phone" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                    <label for="cfg-support-phone" class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
                       Super Admin Support Phone
                     </label>
                     <input
                       id="cfg-support-phone"
                       type="text"
-                      placeholder="+91 98765 43210"
-                      class="w-full h-11 px-3.5 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                      placeholder="+92 300 0000000"
+                      class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-obsidian-canvas/80 border border-slate-200 dark:border-white/10 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/40"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label for="cfg-apk-url" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label for="cfg-apk-url" class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
                     GitHub Release APK URL
                   </label>
                   <input
@@ -880,108 +980,108 @@
                     type="url"
                     required
                     placeholder="https://github.com/username/emi-locker/releases/latest/download/app-release.apk"
-                    class="w-full h-11 px-3.5 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-xs sm:text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                    class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-obsidian-canvas/80 border border-slate-200 dark:border-white/10 text-xs sm:text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/40"
                   />
                 </div>
 
                 <!-- QR Provisioning Defaults -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label for="cfg-package-name" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                    <label for="cfg-package-name" class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
                       DPC Package Name
                     </label>
                     <input
                       id="cfg-package-name"
                       type="text"
                       required
-                      placeholder="com.emilocker.dpc"
-                      class="w-full h-11 px-3.5 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-xs sm:text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                      placeholder="com.aistudio.smartmobilefinance.pkzmxq"
+                      class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-obsidian-canvas/80 border border-slate-200 dark:border-white/10 text-xs sm:text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/40"
                     />
                   </div>
 
                   <div>
-                    <label for="cfg-admin-component" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                    <label for="cfg-admin-component" class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
                       Device Admin Receiver Component
                     </label>
                     <input
                       id="cfg-admin-component"
                       type="text"
                       required
-                      placeholder="com.emilocker.dpc/.DeviceAdminReceiver"
-                      class="w-full h-11 px-3.5 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-xs sm:text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                      placeholder="com.aistudio.smartmobilefinance.pkzmxq/.DeviceAdminReceiver"
+                      class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-obsidian-canvas/80 border border-slate-200 dark:border-white/10 text-xs sm:text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/40"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label for="cfg-apk-checksum" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label for="cfg-apk-checksum" class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
                     APK Signature / Package Checksum (SHA-256 Base64)
                   </label>
                   <input
                     id="cfg-apk-checksum"
                     type="text"
                     placeholder="Base64 URL-safe SHA-256 signature checksum"
-                    class="w-full h-11 px-3.5 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-xs sm:text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                    class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-obsidian-canvas/80 border border-slate-200 dark:border-white/10 text-xs sm:text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/40"
                   />
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label for="cfg-wifi-ssid" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                    <label for="cfg-wifi-ssid" class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
                       Default Provisioning Wi-Fi SSID (Optional)
                     </label>
                     <input
                       id="cfg-wifi-ssid"
                       type="text"
                       placeholder="Shop_Setup_WiFi"
-                      class="w-full h-11 px-3.5 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                      class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-obsidian-canvas/80 border border-slate-200 dark:border-white/10 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/40"
                     />
                   </div>
 
                   <div>
-                    <label for="cfg-wifi-password" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                    <label for="cfg-wifi-password" class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
                       Default Provisioning Wi-Fi Password
                     </label>
                     <input
                       id="cfg-wifi-password"
                       type="text"
                       placeholder="Optional Wi-Fi password"
-                      class="w-full h-11 px-3.5 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                      class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-obsidian-canvas/80 border border-slate-200 dark:border-white/10 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/40"
                     />
                   </div>
                 </div>
 
                 <!-- Provisioning Boolean Switches -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                  <div class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40">
+                  <div class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-white/[0.02]">
                     <div>
                       <p class="text-xs font-semibold text-slate-900 dark:text-white">Leave System Apps Enabled</p>
-                      <p class="text-[11px] text-slate-500 dark:text-slate-400">Keep dialer, camera & Play Services</p>
+                      <p class="text-[11px] text-slate-500 dark:text-zinc-400">Keep dialer, camera & Play Services</p>
                     </div>
                     <button
                       type="button"
                       role="switch"
                       id="cfg-leave-system-apps-toggle"
                       aria-checked="true"
-                      class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 bg-emerald-500"
+                      class="tactile relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 bg-emerald-500"
                     >
-                      <span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ease-in-out translate-x-5"></span>
+                      <span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform duration-200 ease-in-out translate-x-5"></span>
                     </button>
                   </div>
 
-                  <div class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40">
+                  <div class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-white/[0.02]">
                     <div>
                       <p class="text-xs font-semibold text-slate-900 dark:text-white">Skip Encryption</p>
-                      <p class="text-[11px] text-slate-500 dark:text-slate-400">Faster Android Enterprise setup</p>
+                      <p class="text-[11px] text-slate-500 dark:text-zinc-400">Faster Android Enterprise setup</p>
                     </div>
                     <button
                       type="button"
                       role="switch"
                       id="cfg-skip-encryption-toggle"
                       aria-checked="false"
-                      class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 bg-slate-300 dark:bg-slate-700"
+                      class="tactile relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 bg-slate-300 dark:bg-zinc-700"
                     >
-                      <span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ease-in-out translate-x-0"></span>
+                      <span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform duration-200 ease-in-out translate-x-0"></span>
                     </button>
                   </div>
                 </div>
@@ -990,7 +1090,7 @@
                   <button
                     type="submit"
                     id="save-settings-btn"
-                    class="h-11 px-6 rounded-xl bg-gradient-to-r from-emerald-500 to-indigo-600 hover:from-emerald-400 hover:to-indigo-500 text-white text-sm font-semibold shadow-lg shadow-emerald-500/20 flex items-center gap-2 transition-all active:scale-[0.98]"
+                    class="tactile h-11 px-6 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 hover:from-violet-500 hover:to-cyan-400 text-white text-sm font-semibold shadow-lg shadow-violet-600/25 flex items-center gap-2"
                   >
                     <i data-lucide="save" class="w-4 h-4"></i>
                     <span>Save Global Settings</span>
@@ -999,21 +1099,21 @@
               </form>
 
               <!-- Live QR Provisioning JSON Preview -->
-              <div class="xl:col-span-2 glass-panel rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+              <div class="xl:col-span-2 surface-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4">
                 <div class="space-y-4">
                   <div class="flex items-center justify-between gap-3">
                     <div>
-                      <h3 class="text-sm font-bold text-slate-900 dark:text-white">
+                      <h3 class="text-sm font-display font-bold text-slate-900 dark:text-white">
                         Android Enterprise QR Payload
                       </h3>
-                      <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      <p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
                         Live preview synced with your Android Shopkeeper app
                       </p>
                     </div>
                     <button
                       type="button"
                       id="copy-qr-json-btn"
-                      class="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/60 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                      class="tactile h-9 px-3 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] hover:bg-slate-100 dark:hover:bg-white/[0.08] text-xs font-semibold text-slate-700 dark:text-zinc-200 flex items-center gap-1.5 whitespace-nowrap"
                     >
                       <i data-lucide="copy" class="w-3.5 h-3.5"></i>
                       <span>Copy JSON</span>
@@ -1022,11 +1122,11 @@
 
                   <pre
                     id="qr-json-preview"
-                    class="p-4 rounded-xl bg-slate-900 dark:bg-slate-950/90 text-emerald-300 text-xs font-mono leading-relaxed overflow-x-auto border border-slate-800 max-h-[420px]"
+                    class="p-4 rounded-xl bg-slate-900 dark:bg-obsidian-canvas text-cyan-300 text-xs font-mono leading-relaxed overflow-x-auto border border-slate-800 dark:border-white/[0.08] max-h-[420px]"
                   ></pre>
                 </div>
 
-                <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                <p class="text-[11px] text-slate-500 dark:text-zinc-400 leading-relaxed">
                   Changes saved here immediately update <code class="font-mono">app_config/qr_provisioning</code> and adjust default token pricing across all billing modals.
                 </p>
               </div>
@@ -1035,45 +1135,51 @@
         </main>
       </div>
 
-      <!-- Mobile Bottom Navigation Bar (< lg) -->
+      <!-- ===================================================================== -->
+      <!-- MODERN FLOATING GLASS PILL DOCK (MOBILE < lg)                         -->
+      <!-- ===================================================================== -->
       <nav
         aria-label="Mobile Navigation"
-        class="lg:hidden fixed bottom-0 inset-x-0 z-30 h-[62px] glass-panel border-b-0 border-l-0 border-r-0 px-2 pb-[env(safe-area-inset-bottom)] flex items-center justify-around"
+        class="lg:hidden fixed bottom-3.5 left-4 right-4 max-w-md mx-auto z-30 floating-dock rounded-2xl px-2 py-1.5 flex items-center justify-around gap-1"
       >
         <button
           type="button"
           data-nav="overview"
-          class="mobile-nav-item flex-1 h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors"
+          class="mobile-nav-item tactile relative flex-1 h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold"
         >
           <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
           <span>Overview</span>
+          <span class="mobile-active-dot hidden w-1.5 h-1.5 rounded-full bg-gradient-to-r from-violet-400 to-cyan-400 mt-0.5"></span>
         </button>
 
         <button
           type="button"
           data-nav="shopkeepers"
-          class="mobile-nav-item flex-1 h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors"
+          class="mobile-nav-item tactile relative flex-1 h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold"
         >
           <i data-lucide="store" class="w-4 h-4"></i>
-          <span>Shopkeepers</span>
+          <span>Shops</span>
+          <span class="mobile-active-dot hidden w-1.5 h-1.5 rounded-full bg-gradient-to-r from-violet-400 to-cyan-400 mt-0.5"></span>
         </button>
 
         <button
           type="button"
           id="mobile-add-shopkeeper-btn"
-          class="flex-1 h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 transition-colors"
+          aria-label="Add Shopkeeper"
+          class="tactile mx-1 h-11 px-4 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 text-white shadow-lg shadow-violet-600/30 flex items-center justify-center gap-1.5 text-xs font-semibold shrink-0"
         >
-          <i data-lucide="plus-circle" class="w-5 h-5"></i>
+          <i data-lucide="plus" class="w-4 h-4"></i>
           <span>Add</span>
         </button>
 
         <button
           type="button"
           data-nav="settings"
-          class="mobile-nav-item flex-1 h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors"
+          class="mobile-nav-item tactile relative flex-1 h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold"
         >
           <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
           <span>Settings</span>
+          <span class="mobile-active-dot hidden w-1.5 h-1.5 rounded-full bg-gradient-to-r from-violet-400 to-cyan-400 mt-0.5"></span>
         </button>
       </nav>
     </div>
@@ -1083,18 +1189,19 @@
     <!-- ===================================================================== -->
     <div
       id="shopkeeper-modal"
-      class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-sm"
+      class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/65 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="shopkeeper-modal-title"
     >
-      <div class="glass-modal w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto animate-modal-in">
-        <div class="flex items-center justify-between gap-4 pb-4 border-b border-slate-200/70 dark:border-slate-800/80">
+      <div class="modal-glass w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto animate-modal-in">
+        <div class="sm:hidden w-10 h-1 rounded-full bg-slate-300 dark:bg-white/20 mx-auto mb-3"></div>
+        <div class="flex items-center justify-between gap-4 pb-4 border-b border-slate-200/70 dark:border-white/[0.08]">
           <div>
-            <h3 id="shopkeeper-modal-title" class="text-base font-bold text-slate-900 dark:text-white">
+            <h3 id="shopkeeper-modal-title" class="text-base font-display font-bold text-slate-900 dark:text-white">
               Add Shopkeeper
             </h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
               Synced to Firestore collection <code class="font-mono">shopkeepers</code>
             </p>
           </div>
@@ -1102,7 +1209,7 @@
             type="button"
             data-close-modal="shopkeeper-modal"
             aria-label="Close modal"
-            class="h-9 w-9 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            class="tactile h-9 w-9 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06]"
           >
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
@@ -1112,34 +1219,34 @@
           <input type="hidden" id="sk-id" />
 
           <div>
-            <label for="sk-name" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            <label for="sk-name" class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
               Shop / Owner Name
             </label>
             <input
               id="sk-name"
               type="text"
               required
-              placeholder="e.g. Sharma Mobile World"
-              class="w-full h-11 px-3.5 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+              placeholder="e.g. Lahore Mobile World"
+              class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-obsidian-canvas/80 border border-slate-200 dark:border-white/10 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/40"
             />
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label for="sk-phone" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label for="sk-phone" class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
                 Phone Number
               </label>
               <input
                 id="sk-phone"
                 type="tel"
                 required
-                placeholder="+91 9876543210"
-                class="w-full h-11 px-3.5 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                placeholder="+92 300 0000000"
+                class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-obsidian-canvas/80 border border-slate-200 dark:border-white/10 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/40"
               />
             </div>
 
             <div>
-              <label for="sk-email" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label for="sk-email" class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
                 Email Address
               </label>
               <input
@@ -1147,21 +1254,21 @@
                 type="email"
                 required
                 placeholder="shop@example.com"
-                class="w-full h-11 px-3.5 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-obsidian-canvas/80 border border-slate-200 dark:border-white/10 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/40"
               />
             </div>
           </div>
 
           <!-- Billing Mode Segmented Selector -->
           <div>
-            <span class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            <span class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
               Billing Mode
             </span>
-            <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-900/80 border border-slate-200/70 dark:border-slate-800">
+            <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-obsidian-canvas border border-slate-200/70 dark:border-white/[0.08]">
               <button
                 type="button"
                 id="sk-mode-tokens-btn"
-                class="h-10 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
+                class="tactile h-10 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5"
               >
                 <i data-lucide="coins" class="w-3.5 h-3.5"></i>
                 <span>Token Mode</span>
@@ -1169,7 +1276,7 @@
               <button
                 type="button"
                 id="sk-mode-monthly-btn"
-                class="h-10 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
+                class="tactile h-10 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5"
               >
                 <i data-lucide="calendar-check" class="w-3.5 h-3.5"></i>
                 <span>Monthly Unlimited</span>
@@ -1195,16 +1302,16 @@
               role="switch"
               id="sk-trial-toggle"
               aria-checked="true"
-              class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 bg-emerald-500"
+              class="tactile relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 bg-emerald-500"
             >
-              <span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ease-in-out translate-x-5"></span>
+              <span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform duration-200 ease-in-out translate-x-5"></span>
             </button>
           </div>
 
           <!-- Token Balance & Monthly Expiry & Devices Locked -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div id="sk-tokens-field">
-              <label for="sk-tokens" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label for="sk-tokens" class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
                 Tokens Balance
               </label>
               <input
@@ -1213,23 +1320,23 @@
                 min="0"
                 step="1"
                 value="2"
-                class="w-full h-11 px-3.5 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-sm font-mono tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-obsidian-canvas/80 border border-slate-200 dark:border-white/10 text-sm font-mono tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/40"
               />
             </div>
 
             <div id="sk-expiry-field">
-              <label for="sk-monthly-expiry" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label for="sk-monthly-expiry" class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
                 Monthly Expiry
               </label>
               <input
                 id="sk-monthly-expiry"
                 type="date"
-                class="w-full h-11 px-3 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                class="w-full h-11 px-3 rounded-xl bg-slate-50 dark:bg-obsidian-canvas/80 border border-slate-200 dark:border-white/10 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/40"
               />
             </div>
 
             <div>
-              <label for="sk-devices-locked" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label for="sk-devices-locked" class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
                 Devices Locked
               </label>
               <input
@@ -1238,21 +1345,21 @@
                 min="0"
                 step="1"
                 value="0"
-                class="w-full h-11 px-3.5 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-sm font-mono tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-obsidian-canvas/80 border border-slate-200 dark:border-white/10 text-sm font-mono tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/40"
               />
             </div>
           </div>
 
           <!-- Account Status -->
           <div>
-            <span class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            <span class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
               Account Status
             </span>
-            <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-900/80 border border-slate-200/70 dark:border-slate-800">
+            <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-obsidian-canvas border border-slate-200/70 dark:border-white/[0.08]">
               <button
                 type="button"
                 id="sk-status-active-btn"
-                class="h-10 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
+                class="tactile h-10 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5"
               >
                 <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
                 <span>Active</span>
@@ -1260,7 +1367,7 @@
               <button
                 type="button"
                 id="sk-status-blocked-btn"
-                class="h-10 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
+                class="tactile h-10 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5"
               >
                 <i data-lucide="ban" class="w-3.5 h-3.5"></i>
                 <span>Blocked</span>
@@ -1269,12 +1376,12 @@
           </div>
 
           <!-- Footer Buttons -->
-          <div class="pt-3 border-t border-slate-200/70 dark:border-slate-800/80 flex items-center justify-between gap-3">
+          <div class="pt-3 border-t border-slate-200/70 dark:border-white/[0.08] flex items-center justify-between gap-3">
             <div id="sk-delete-wrapper" class="hidden">
               <button
                 type="button"
                 id="sk-delete-btn"
-                class="h-10 px-3.5 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                class="tactile h-10 px-3.5 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-semibold flex items-center gap-1.5"
               >
                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                 <span id="sk-delete-label">Delete</span>
@@ -1285,14 +1392,14 @@
               <button
                 type="button"
                 data-close-modal="shopkeeper-modal"
-                class="h-10 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                class="tactile h-10 px-4 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-white/[0.06]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 id="sk-save-btn"
-                class="h-10 px-5 rounded-xl bg-gradient-to-r from-emerald-500 to-indigo-600 hover:from-emerald-400 hover:to-indigo-500 text-white text-xs sm:text-sm font-semibold shadow-md shadow-emerald-500/20 flex items-center gap-2 transition-all"
+                class="tactile h-10 px-5 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 hover:from-violet-500 hover:to-cyan-400 text-white text-xs sm:text-sm font-semibold shadow-md shadow-violet-600/25 flex items-center gap-2"
               >
                 <i data-lucide="check" class="w-4 h-4"></i>
                 <span id="sk-save-label">Save Shopkeeper</span>
@@ -1308,18 +1415,19 @@
     <!-- ===================================================================== -->
     <div
       id="billing-modal"
-      class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-sm"
+      class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/65 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="billing-modal-title"
     >
-      <div class="glass-modal w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto animate-modal-in">
-        <div class="flex items-center justify-between gap-4 pb-4 border-b border-slate-200/70 dark:border-slate-800/80">
+      <div class="modal-glass w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto animate-modal-in">
+        <div class="sm:hidden w-10 h-1 rounded-full bg-slate-300 dark:bg-white/20 mx-auto mb-3"></div>
+        <div class="flex items-center justify-between gap-4 pb-4 border-b border-slate-200/70 dark:border-white/[0.08]">
           <div class="min-w-0">
-            <h3 id="billing-modal-title" class="text-base font-bold text-slate-900 dark:text-white truncate">
+            <h3 id="billing-modal-title" class="text-base font-display font-bold text-slate-900 dark:text-white truncate">
               Billing Controls
             </h3>
-            <p id="billing-modal-subtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+            <p id="billing-modal-subtitle" class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5 truncate">
               Adjust token balance or unlimited monthly plan
             </p>
           </div>
@@ -1327,7 +1435,7 @@
             type="button"
             data-close-modal="billing-modal"
             aria-label="Close modal"
-            class="h-9 w-9 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            class="tactile h-9 w-9 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06]"
           >
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
@@ -1335,11 +1443,11 @@
 
         <div class="pt-4 space-y-5">
           <!-- Mode Switcher -->
-          <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-900/80 border border-slate-200/70 dark:border-slate-800">
+          <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-obsidian-canvas border border-slate-200/70 dark:border-white/[0.08]">
             <button
               type="button"
               id="bill-tab-tokens"
-              class="h-10 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
+              class="tactile h-10 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5"
             >
               <i data-lucide="coins" class="w-3.5 h-3.5"></i>
               <span>Token Mode</span>
@@ -1347,7 +1455,7 @@
             <button
               type="button"
               id="bill-tab-monthly"
-              class="h-10 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
+              class="tactile h-10 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5"
             >
               <i data-lucide="calendar-check" class="w-3.5 h-3.5"></i>
               <span>Monthly Mode</span>
@@ -1356,16 +1464,16 @@
 
           <!-- TOKEN MODE PANEL -->
           <div id="bill-panel-tokens" class="space-y-4">
-            <div class="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 flex items-center justify-between">
+            <div class="p-4 rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-white/[0.03] flex items-center justify-between">
               <div>
-                <p class="text-xs text-slate-500 dark:text-slate-400">Current Token Balance</p>
-                <p id="bill-current-tokens" class="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-white mt-0.5">
+                <p class="text-xs text-slate-500 dark:text-zinc-400">Current Token Balance</p>
+                <p id="bill-current-tokens" class="text-2xl font-display font-bold tabular-nums text-slate-900 dark:text-white mt-0.5">
                   0
                 </p>
               </div>
               <div class="text-right">
-                <p class="text-xs text-slate-500 dark:text-slate-400">New Balance</p>
-                <p id="bill-preview-tokens" class="text-2xl font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400 mt-0.5">
+                <p class="text-xs text-slate-500 dark:text-zinc-400">New Balance</p>
+                <p id="bill-preview-tokens" class="text-2xl font-display font-bold tabular-nums text-emerald-600 dark:text-emerald-400 mt-0.5">
                   0
                 </p>
               </div>
@@ -1373,22 +1481,22 @@
 
             <!-- Quick Delta Buttons -->
             <div>
-              <span class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
+              <span class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-2">
                 Quick Top-Up / Adjust
               </span>
               <div class="grid grid-cols-5 gap-2">
-                <button type="button" data-token-delta="-1" class="h-10 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-mono text-xs font-bold transition-colors">-1</button>
-                <button type="button" data-token-delta="1" class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/60 hover:bg-emerald-500/15 hover:border-emerald-500/30 hover:text-emerald-600 dark:hover:text-emerald-400 font-mono text-xs font-bold transition-colors">+1</button>
-                <button type="button" data-token-delta="5" class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/60 hover:bg-emerald-500/15 hover:border-emerald-500/30 hover:text-emerald-600 dark:hover:text-emerald-400 font-mono text-xs font-bold transition-colors">+5</button>
-                <button type="button" data-token-delta="10" class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/60 hover:bg-emerald-500/15 hover:border-emerald-500/30 hover:text-emerald-600 dark:hover:text-emerald-400 font-mono text-xs font-bold transition-colors">+10</button>
-                <button type="button" data-token-delta="25" class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/60 hover:bg-emerald-500/15 hover:border-emerald-500/30 hover:text-emerald-600 dark:hover:text-emerald-400 font-mono text-xs font-bold transition-colors">+25</button>
+                <button type="button" data-token-delta="-1" class="tactile h-10 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-mono text-xs font-bold">-1</button>
+                <button type="button" data-token-delta="1" class="tactile h-10 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] hover:bg-emerald-500/15 hover:border-emerald-500/30 hover:text-emerald-600 dark:hover:text-emerald-400 font-mono text-xs font-bold">+1</button>
+                <button type="button" data-token-delta="5" class="tactile h-10 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] hover:bg-emerald-500/15 hover:border-emerald-500/30 hover:text-emerald-600 dark:hover:text-emerald-400 font-mono text-xs font-bold">+5</button>
+                <button type="button" data-token-delta="10" class="tactile h-10 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] hover:bg-emerald-500/15 hover:border-emerald-500/30 hover:text-emerald-600 dark:hover:text-emerald-400 font-mono text-xs font-bold">+10</button>
+                <button type="button" data-token-delta="25" class="tactile h-10 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] hover:bg-emerald-500/15 hover:border-emerald-500/30 hover:text-emerald-600 dark:hover:text-emerald-400 font-mono text-xs font-bold">+25</button>
               </div>
             </div>
 
             <!-- Custom Delta & Rate -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
-                <label for="bill-token-delta" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label for="bill-token-delta" class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
                   Custom Tokens (+/-)
                 </label>
                 <input
@@ -1396,98 +1504,98 @@
                   type="number"
                   step="1"
                   value="5"
-                  class="w-full h-11 px-3.5 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-sm font-mono tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                  class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-obsidian-canvas/80 border border-slate-200 dark:border-white/10 text-sm font-mono tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/40"
                 />
               </div>
 
               <div>
-                <label for="bill-token-rate" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                <label for="bill-token-rate" class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
                   Rate / Device (Rs.)
                 </label>
                 <div class="relative">
-                  <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-400">₹</span>
+                  <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-mono font-semibold text-slate-400 dark:text-zinc-500">Rs.</span>
                   <input
                     id="bill-token-rate"
                     type="number"
                     min="0"
                     step="1"
                     value="250"
-                    class="w-full h-11 pl-8 pr-3.5 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-sm font-mono tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                    class="w-full h-11 pl-11 pr-3.5 rounded-xl bg-slate-50 dark:bg-obsidian-canvas/80 border border-slate-200 dark:border-white/10 text-sm font-mono tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/40"
                   />
                 </div>
                 <div class="flex items-center gap-1.5 mt-1.5">
-                  <button type="button" data-bill-rate="250" class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-mono hover:text-emerald-500">₹250</button>
-                  <button type="button" data-bill-rate="275" class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-mono hover:text-emerald-500">₹275</button>
-                  <button type="button" data-bill-rate="300" class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-mono hover:text-emerald-500">₹300</button>
+                  <button type="button" data-bill-rate="250" class="tactile px-2 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] text-[11px] font-mono hover:text-violet-500 dark:hover:text-cyan-300">Rs. 250</button>
+                  <button type="button" data-bill-rate="275" class="tactile px-2 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] text-[11px] font-mono hover:text-violet-500 dark:hover:text-cyan-300">Rs. 275</button>
+                  <button type="button" data-bill-rate="300" class="tactile px-2 py-0.5 rounded bg-slate-100 dark:bg-white/[0.06] text-[11px] font-mono hover:text-violet-500 dark:hover:text-cyan-300">Rs. 300</button>
                 </div>
               </div>
             </div>
 
             <!-- Billing Summary -->
-            <div class="p-3.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-between text-xs">
-              <span class="font-medium text-indigo-800 dark:text-indigo-200" id="bill-calc-breakdown">
-                5 tokens × ₹250
+            <div class="p-3.5 rounded-xl bg-gradient-to-r from-violet-600/12 to-cyan-500/12 border border-violet-500/25 flex items-center justify-between text-xs">
+              <span class="font-medium text-violet-800 dark:text-zinc-200 tabular-nums" id="bill-calc-breakdown">
+                5 tokens × Rs. 250
               </span>
-              <span class="text-base font-bold font-mono tabular-nums text-indigo-700 dark:text-indigo-300" id="bill-calc-total">
-                ₹1,250
+              <span class="text-base font-display font-bold tabular-nums text-violet-700 dark:text-cyan-300" id="bill-calc-total">
+                Rs. 1,250
               </span>
             </div>
           </div>
 
           <!-- MONTHLY MODE PANEL -->
           <div id="bill-panel-monthly" class="hidden space-y-4">
-            <div class="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 flex items-center justify-between">
+            <div class="p-4 rounded-xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50 dark:bg-white/[0.03] flex items-center justify-between">
               <div>
-                <p class="text-xs text-slate-500 dark:text-slate-400">Current Expiry</p>
+                <p class="text-xs text-slate-500 dark:text-zinc-400">Current Expiry</p>
                 <p id="bill-current-expiry" class="text-sm font-bold font-mono tabular-nums text-slate-900 dark:text-white mt-0.5">
                   Not set
                 </p>
               </div>
               <div class="text-right">
-                <p class="text-xs text-slate-500 dark:text-slate-400">Plan Status</p>
-                <p id="bill-expiry-status" class="text-sm font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">
+                <p class="text-xs text-slate-500 dark:text-zinc-400">Plan Status</p>
+                <p id="bill-expiry-status" class="text-sm font-bold text-cyan-600 dark:text-cyan-400 mt-0.5">
                   Unlimited Devices
                 </p>
               </div>
             </div>
 
             <div>
-              <span class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
+              <span class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-2">
                 Quick Extend Expiry
               </span>
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <button type="button" data-extend-days="30" class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/60 hover:bg-indigo-500/15 hover:border-indigo-500/30 hover:text-indigo-600 dark:hover:text-indigo-400 text-xs font-semibold transition-colors">+1 Month</button>
-                <button type="button" data-extend-days="90" class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/60 hover:bg-indigo-500/15 hover:border-indigo-500/30 hover:text-indigo-600 dark:hover:text-indigo-400 text-xs font-semibold transition-colors">+3 Months</button>
-                <button type="button" data-extend-days="180" class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/60 hover:bg-indigo-500/15 hover:border-indigo-500/30 hover:text-indigo-600 dark:hover:text-indigo-400 text-xs font-semibold transition-colors">+6 Months</button>
-                <button type="button" data-extend-days="365" class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/60 hover:bg-indigo-500/15 hover:border-indigo-500/30 hover:text-indigo-600 dark:hover:text-indigo-400 text-xs font-semibold transition-colors">+1 Year</button>
+                <button type="button" data-extend-days="30" class="tactile h-10 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] hover:bg-violet-500/15 hover:border-violet-500/30 hover:text-violet-600 dark:hover:text-cyan-300 text-xs font-semibold">+1 Month</button>
+                <button type="button" data-extend-days="90" class="tactile h-10 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] hover:bg-violet-500/15 hover:border-violet-500/30 hover:text-violet-600 dark:hover:text-cyan-300 text-xs font-semibold">+3 Months</button>
+                <button type="button" data-extend-days="180" class="tactile h-10 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] hover:bg-violet-500/15 hover:border-violet-500/30 hover:text-violet-600 dark:hover:text-cyan-300 text-xs font-semibold">+6 Months</button>
+                <button type="button" data-extend-days="365" class="tactile h-10 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] hover:bg-violet-500/15 hover:border-violet-500/30 hover:text-violet-600 dark:hover:text-cyan-300 text-xs font-semibold">+1 Year</button>
               </div>
             </div>
 
             <div>
-              <label for="bill-expiry-date" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              <label for="bill-expiry-date" class="block text-xs font-semibold text-slate-700 dark:text-zinc-300 mb-1.5">
                 Set Exact Monthly Expiry Date
               </label>
               <input
                 id="bill-expiry-date"
                 type="date"
-                class="w-full h-11 px-3.5 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-obsidian-canvas/80 border border-slate-200 dark:border-white/10 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/40"
               />
             </div>
           </div>
 
           <!-- Modal Actions -->
-          <div class="pt-3 border-t border-slate-200/70 dark:border-slate-800/80 flex items-center justify-end gap-2.5">
+          <div class="pt-3 border-t border-slate-200/70 dark:border-white/[0.08] flex items-center justify-end gap-2.5">
             <button
               type="button"
               data-close-modal="billing-modal"
-              class="h-10 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              class="tactile h-10 px-4 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-white/[0.06]"
             >
               Cancel
             </button>
             <button
               type="button"
               id="bill-confirm-btn"
-              class="h-10 px-5 rounded-xl bg-gradient-to-r from-emerald-500 to-indigo-600 hover:from-emerald-400 hover:to-indigo-500 text-white text-xs sm:text-sm font-semibold shadow-md shadow-emerald-500/20 flex items-center gap-2 transition-all"
+              class="tactile h-10 px-5 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 hover:from-violet-500 hover:to-cyan-400 text-white text-xs sm:text-sm font-semibold shadow-md shadow-violet-600/25 flex items-center gap-2"
             >
               <i data-lucide="check-circle-2" class="w-4 h-4"></i>
               <span>Apply & Sync to Firestore</span>
@@ -1498,22 +1606,22 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- MODAL 3: QUICK FIREBASE CONFIG CONNECTOR (WHEN PLACEHOLDER DETECTED)  -->
+    <!-- MODAL 3: QUICK FIREBASE CONFIG CONNECTOR                              -->
     <!-- ===================================================================== -->
     <div
       id="config-modal"
-      class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm"
+      class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="config-modal-title"
     >
-      <div class="glass-modal w-full max-w-lg rounded-2xl p-6 animate-modal-in space-y-4">
-        <div class="flex items-center justify-between gap-4 pb-3 border-b border-slate-200/70 dark:border-slate-800/80">
+      <div class="modal-glass w-full max-w-lg rounded-2xl p-6 animate-modal-in space-y-4">
+        <div class="flex items-center justify-between gap-4 pb-3 border-b border-slate-200/70 dark:border-white/[0.08]">
           <div>
-            <h3 id="config-modal-title" class="text-base font-bold text-slate-900 dark:text-white">
+            <h3 id="config-modal-title" class="text-base font-display font-bold text-slate-900 dark:text-white">
               Connect Firebase Project
             </h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
               Paste your Firebase Web App <code class="font-mono">firebaseConfig</code> JSON object
             </p>
           </div>
@@ -1521,7 +1629,7 @@
             type="button"
             data-close-modal="config-modal"
             aria-label="Close modal"
-            class="h-9 w-9 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white"
+            class="tactile h-9 w-9 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white"
           >
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
@@ -1534,18 +1642,18 @@
   "apiKey": "AIzaSy...",
   "authDomain": "your-app.firebaseapp.com",
   "projectId": "your-app",
-  "storageBucket": "your-app.appspot.com",
+  "storageBucket": "your-app.firebasestorage.app",
   "messagingSenderId": "1234567890",
   "appId": "1:1234567890:web:abc123"
 }'
-          class="w-full p-3.5 rounded-xl bg-white/80 dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700 text-xs font-mono text-slate-900 dark:text-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+          class="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-obsidian-canvas border border-slate-200 dark:border-white/10 text-xs font-mono text-slate-900 dark:text-cyan-300 focus:outline-none focus:ring-2 focus:ring-violet-500/40"
         ></textarea>
 
         <div class="flex items-center justify-between gap-3">
           <button
             type="button"
             id="clear-saved-config-btn"
-            class="h-10 px-3 rounded-xl text-xs font-medium text-rose-500 hover:bg-rose-500/10 transition-colors"
+            class="tactile h-10 px-3 rounded-xl text-xs font-medium text-rose-500 hover:bg-rose-500/10"
           >
             Clear Saved
           </button>
@@ -1553,14 +1661,14 @@
             <button
               type="button"
               data-close-modal="config-modal"
-              class="h-10 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300"
+              class="tactile h-10 px-4 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-semibold text-slate-600 dark:text-zinc-300"
             >
               Cancel
             </button>
             <button
               type="button"
               id="save-runtime-config-btn"
-              class="h-10 px-5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-semibold transition-colors"
+              class="tactile h-10 px-5 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 text-white text-xs font-semibold"
             >
               Connect & Reload
             </button>
@@ -1599,39 +1707,38 @@
       } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
 
       // =========================================================================
-      // FIREBASE CONFIGURATION PLACEHOLDER
-      // Replace these values with your Android App's Firebase Web SDK config
-      // from Firebase Console -> Project Settings -> General -> Your apps.
+      // FIREBASE CONFIGURATION (PRE-FILLED LIVE PROJECT SETTINGS)
       // =========================================================================
       const FIREBASE_CONFIG = {
-        apiKey: 'YOUR_API_KEY',
-        authDomain: 'YOUR_PROJECT_ID.firebaseapp.com',
-        projectId: 'YOUR_PROJECT_ID',
-        storageBucket: 'YOUR_PROJECT_ID.appspot.com',
-        messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
-        appId: 'YOUR_APP_ID',
+        apiKey: 'AIzaSyC-QuA1yd-ZUr4Ob94JblmNwssbi2WoBQU',
+        authDomain: 'gen-lang-client-0570330442.firebaseapp.com',
+        projectId: 'gen-lang-client-0570330442',
+        storageBucket: 'gen-lang-client-0570330442.firebasestorage.app',
+        messagingSenderId: '828488113054',
+        appId: '1:828488113054:web:34f4171367442248a8148f',
+        measurementId: 'G-44JCDK273Q',
       };
       // =========================================================================
 
       const DEFAULT_GLOBAL_CONFIG = {
         defaultTokenPrice: 250,
         apkDownloadUrl: 'https://github.com/your-org/emi-locker-dpc/releases/latest/download/app-release.apk',
-        packageName: 'com.emilocker.dpc',
-        adminComponent: 'com.emilocker.dpc/.DeviceAdminReceiver',
+        packageName: 'com.aistudio.smartmobilefinance.pkzmxq',
+        adminComponent: 'com.aistudio.smartmobilefinance.pkzmxq/.DeviceAdminReceiver',
         apkChecksum: '',
         wifiSsid: '',
         wifiPassword: '',
         leaveAllSystemAppsEnabled: true,
         skipEncryption: false,
-        supportPhone: '+91 98765 43210',
+        supportPhone: '+92 300 0000000',
       };
 
       const DEMO_SEED_SHOPKEEPERS = [
         {
           id: 'demo_sk_1',
           name: 'Apex Mobile & Telecom',
-          phone: '+91 98201 44510',
-          email: 'apex.telecom@shopmail.in',
+          phone: '+92 300 4451021',
+          email: 'apex.telecom@shopmail.pk',
           status: 'active',
           billingMode: 'tokens',
           tokens: 18,
@@ -1642,8 +1749,8 @@
         {
           id: 'demo_sk_2',
           name: 'Metro Electronics Hub',
-          phone: '+91 98112 77832',
-          email: 'billing@metrohub.in',
+          phone: '+92 321 7783210',
+          email: 'billing@metrohub.pk',
           status: 'active',
           billingMode: 'monthly',
           tokens: 0,
@@ -1653,9 +1760,9 @@
         },
         {
           id: 'demo_sk_3',
-          name: 'Surya Digital Mart',
-          phone: '+91 97654 20911',
-          email: 'suryamart@gmail.com',
+          name: 'Lahore Digital Mart',
+          phone: '+92 333 2091145',
+          email: 'lahoremart@gmail.com',
           status: 'active',
           billingMode: 'tokens',
           tokens: 2,
@@ -1665,9 +1772,9 @@
         },
         {
           id: 'demo_sk_4',
-          name: 'Kisan Smart Phones',
-          phone: '+91 94220 66104',
-          email: 'kisan.mobiles@yahoo.com',
+          name: 'Karachi Smart Phones',
+          phone: '+92 345 6610482',
+          email: 'karachi.mobiles@yahoo.com',
           status: 'blocked',
           billingMode: 'tokens',
           tokens: 0,
@@ -1678,8 +1785,8 @@
         {
           id: 'demo_sk_5',
           name: 'Prime EMI Solutions',
-          phone: '+91 99001 33489',
-          email: 'ops@primeemi.co.in',
+          phone: '+92 312 3348901',
+          email: 'ops@primeemi.pk',
           status: 'active',
           billingMode: 'monthly',
           tokens: 5,
@@ -1689,7 +1796,14 @@
         },
       ];
 
-      // Determine active Firebase configuration (inline placeholder vs runtime override)
+      const AVATAR_GRADIENTS = [
+        'from-violet-600 to-cyan-500',
+        'from-emerald-500 to-teal-500',
+        'from-indigo-500 to-sky-500',
+        'from-amber-500 to-rose-500',
+        'from-fuchsia-600 to-violet-500',
+      ];
+
       function resolveFirebaseConfig() {
         const inlinePlaceholder =
           !FIREBASE_CONFIG.apiKey ||
@@ -1730,7 +1844,6 @@
         }
       }
 
-      // Application State
       const state = {
         user: null,
         isDemoMode: false,
@@ -1775,9 +1888,22 @@
         }
       }
 
+      function getInitials(name) {
+        const parts = String(name || 'S').trim().split(/\s+/).filter(Boolean);
+        if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+        return (parts[0][0] + parts[1][0]).toUpperCase();
+      }
+
+      function getAvatarGradient(name) {
+        let sum = 0;
+        const str = String(name || '');
+        for (let i = 0; i < str.length; i++) sum += str.charCodeAt(i);
+        return AVATAR_GRADIENTS[sum % AVATAR_GRADIENTS.length];
+      }
+
       function formatCurrency(amount) {
         const num = Number(amount) || 0;
-        return '₹' + num.toLocaleString('en-IN');
+        return 'Rs. ' + num.toLocaleString('en-PK');
       }
 
       function parseDateValue(val) {
@@ -1798,7 +1924,7 @@
       function formatShortDate(val) {
         const d = parseDateValue(val);
         if (!d) return 'Not set';
-        return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+        return d.toLocaleDateString('en-PK', { day: '2-digit', month: 'short', year: 'numeric' });
       }
 
       function getDaysUntil(val) {
@@ -1826,42 +1952,22 @@
         };
       }
 
-      // Toast Notification System
+      // Toast Notification System (GPU composited)
       function showToast(message, type = 'success') {
         const container = $('toast-container');
         const palette = {
-          success: {
-            border: 'border-emerald-500/35',
-            icon: 'check-circle-2',
-            iconColor: 'text-emerald-500',
-          },
-          error: {
-            border: 'border-rose-500/35',
-            icon: 'alert-circle',
-            iconColor: 'text-rose-500',
-          },
-          info: {
-            border: 'border-indigo-500/35',
-            icon: 'info',
-            iconColor: 'text-indigo-500',
-          },
-          warning: {
-            border: 'border-amber-500/35',
-            icon: 'alert-triangle',
-            iconColor: 'text-amber-500',
-          },
-        }[type] || {
-          border: 'border-emerald-500/35',
-          icon: 'check-circle-2',
-          iconColor: 'text-emerald-500',
-        };
+          success: { border: 'border-emerald-500/35', icon: 'check-circle-2', iconColor: 'text-emerald-500' },
+          error: { border: 'border-rose-500/35', icon: 'alert-circle', iconColor: 'text-rose-500' },
+          info: { border: 'border-cyan-500/35', icon: 'info', iconColor: 'text-cyan-400' },
+          warning: { border: 'border-amber-500/35', icon: 'alert-triangle', iconColor: 'text-amber-500' },
+        }[type] || { border: 'border-emerald-500/35', icon: 'check-circle-2', iconColor: 'text-emerald-500' };
 
         const el = document.createElement('div');
-        el.className = `pointer-events-auto glass-modal ${palette.border} rounded-xl px-4 py-3 flex items-center gap-3 animate-toast-in`;
+        el.className = `pointer-events-auto modal-glass ${palette.border} rounded-2xl px-4 py-3 flex items-center gap-3 animate-toast-in`;
         el.innerHTML = `
           <i data-lucide="${palette.icon}" class="w-4 h-4 ${palette.iconColor} shrink-0"></i>
-          <p class="text-xs font-medium text-slate-800 dark:text-slate-100 flex-1">${escapeHtml(message)}</p>
-          <button type="button" aria-label="Dismiss" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1">
+          <p class="text-xs font-medium text-slate-800 dark:text-zinc-100 flex-1">${escapeHtml(message)}</p>
+          <button type="button" aria-label="Dismiss" class="tactile text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 p-1">
             <i data-lucide="x" class="w-3.5 h-3.5"></i>
           </button>
         `;
@@ -1871,7 +1977,7 @@
 
         setTimeout(() => {
           el.style.opacity = '0';
-          el.style.transform = 'translateY(-6px)';
+          el.style.transform = 'translate3d(0, -8px, 0) scale(0.97)';
           el.style.transition = 'opacity 180ms ease, transform 180ms ease';
           setTimeout(() => el.remove(), 200);
         }, 3500);
@@ -1923,7 +2029,13 @@
         }
       });
 
-      // Navigation Switching
+      // Navigation Switching with Staggered Re-Entrance
+      function triggerViewAnimation(el) {
+        el.classList.remove('animate-fade-up');
+        void el.offsetWidth;
+        el.classList.add('animate-fade-up');
+      }
+
       function setActiveView(view) {
         state.activeView = view;
         const titles = {
@@ -1933,26 +2045,36 @@
         };
         $('header-page-title').textContent = titles[view] || 'Dashboard';
 
-        $('view-overview').classList.toggle('hidden', view !== 'overview');
-        $('view-shopkeepers').classList.toggle('hidden', view === 'settings');
-        $('view-settings').classList.toggle('hidden', view !== 'settings');
+        const overviewEl = $('view-overview');
+        const shopkeepersEl = $('view-shopkeepers');
+        const settingsEl = $('view-settings');
+
+        overviewEl.classList.toggle('hidden', view !== 'overview');
+        shopkeepersEl.classList.toggle('hidden', view === 'settings');
+        settingsEl.classList.toggle('hidden', view !== 'settings');
+
+        if (view === 'overview') triggerViewAnimation(overviewEl);
+        if (view === 'shopkeepers') triggerViewAnimation(shopkeepersEl);
+        if (view === 'settings') triggerViewAnimation(settingsEl);
 
         document.querySelectorAll('.nav-item').forEach((btn) => {
           const active = btn.dataset.nav === view;
-          btn.className = `nav-item w-full h-11 px-3.5 rounded-xl flex items-center justify-between text-sm font-semibold transition-all whitespace-nowrap ${
+          btn.className = `nav-item tactile w-full h-11 px-3.5 rounded-xl flex items-center justify-between text-sm font-semibold whitespace-nowrap ${
             active
-              ? 'bg-gradient-to-r from-emerald-500/15 to-indigo-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25'
-              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white border border-transparent'
+              ? 'bg-gradient-to-r from-violet-600/15 to-cyan-500/15 text-violet-700 dark:text-white border border-violet-500/30'
+              : 'text-slate-600 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-white/[0.04] hover:text-slate-900 dark:hover:text-white border border-transparent'
           }`;
         });
 
         document.querySelectorAll('.mobile-nav-item').forEach((btn) => {
           const active = btn.dataset.nav === view;
-          btn.className = `mobile-nav-item flex-1 h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
+          btn.className = `mobile-nav-item tactile relative flex-1 h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold ${
             active
-              ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10'
-              : 'text-slate-500 dark:text-slate-400'
+              ? 'text-violet-600 dark:text-cyan-300'
+              : 'text-slate-500 dark:text-zinc-400'
           }`;
+          const dot = btn.querySelector('.mobile-active-dot');
+          if (dot) dot.classList.toggle('hidden', !active);
         });
       }
 
@@ -2006,7 +2128,6 @@
         state.loading = true;
         renderAll();
 
-        // Load Global Config from app_config/qr_provisioning
         getDoc(doc(db, 'app_config', 'qr_provisioning'))
           .then((snap) => {
             if (snap.exists()) {
@@ -2019,7 +2140,6 @@
             console.warn('Could not read app_config/qr_provisioning:', err);
           });
 
-        // Subscribe to shopkeepers collection
         if (state.unsubscribeShopkeepers) state.unsubscribeShopkeepers();
         const q = query(collection(db, 'shopkeepers'), limit(250));
         state.unsubscribeShopkeepers = onSnapshot(
@@ -2124,7 +2244,7 @@
       }
 
       // =========================================================================
-      // RENDERING: KPIs, ATTENTION LIST, PC TABLE, MOBILE CARDS
+      // RENDERING: 2x2 KPIs, ATTENTION LIST, PC TABLE, MOBILE CARDS
       // =========================================================================
       function renderAll() {
         renderKpis();
@@ -2141,10 +2261,10 @@
           grid.innerHTML = Array.from({ length: 4 })
             .map(
               () => `
-            <div class="glass-panel rounded-2xl p-5 space-y-3">
-              <div class="h-3.5 w-28 rounded skeleton-shimmer"></div>
-              <div class="h-8 w-20 rounded skeleton-shimmer"></div>
-              <div class="h-3 w-36 rounded skeleton-shimmer"></div>
+            <div class="surface-card rounded-2xl p-4 sm:p-5 space-y-3">
+              <div class="h-3.5 w-24 rounded-md skeleton-box"></div>
+              <div class="h-8 w-16 rounded-md skeleton-box"></div>
+              <div class="h-4 w-28 rounded-md skeleton-box"></div>
             </div>
           `
             )
@@ -2173,52 +2293,63 @@
         const cards = [
           {
             label: 'Total Shopkeepers',
-            value: total.toLocaleString('en-IN'),
-            meta: `${activeCount} active · ${blockedCount} blocked`,
+            value: total.toLocaleString('en-PK'),
+            pill: `${activeCount} active · ${blockedCount} blocked`,
+            pillClass: 'bg-violet-500/12 text-violet-700 dark:text-violet-300',
             icon: 'store',
-            accent: 'text-indigo-600 dark:text-indigo-400 bg-indigo-500/12',
+            iconBg: 'bg-violet-500/15 text-violet-600 dark:text-violet-400',
+            glow: 'bg-violet-600/20',
           },
           {
-            label: 'Active Locked Devices',
-            value: lockedDevices.toLocaleString('en-IN'),
-            meta: `${totalLockedAll.toLocaleString('en-IN')} lifetime total locks`,
+            label: 'Locked Devices',
+            value: lockedDevices.toLocaleString('en-PK'),
+            pill: `${totalLockedAll.toLocaleString('en-PK')} total locks`,
+            pillClass: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300',
             icon: 'smartphone',
-            accent: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/12',
+            iconBg: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+            glow: 'bg-emerald-500/20',
           },
           {
-            label: 'Total Tokens Issued',
-            value: totalTokens.toLocaleString('en-IN'),
-            meta: `${formatCurrency(totalTokens * (state.globalConfig.defaultTokenPrice || 250))} est. credit`,
+            label: 'Tokens Issued',
+            value: totalTokens.toLocaleString('en-PK'),
+            pill: `${formatCurrency(totalTokens * (state.globalConfig.defaultTokenPrice || 250))}`,
+            pillClass: 'bg-amber-500/12 text-amber-700 dark:text-amber-300',
             icon: 'coins',
-            accent: 'text-amber-600 dark:text-amber-400 bg-amber-500/12',
+            iconBg: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+            glow: 'bg-amber-500/20',
           },
           {
-            label: 'Active Monthly Plans',
-            value: activeMonthly.toLocaleString('en-IN'),
-            meta: expiringSoon > 0 ? `${expiringSoon} expiring within 7 days` : 'Unlimited device billing',
+            label: 'Monthly Plans',
+            value: activeMonthly.toLocaleString('en-PK'),
+            pill: expiringSoon > 0 ? `${expiringSoon} expiring soon` : 'Unlimited active',
+            pillClass: expiringSoon > 0
+              ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300'
+              : 'bg-cyan-500/12 text-cyan-700 dark:text-cyan-300',
             icon: 'calendar-check',
-            accent: 'text-sky-600 dark:text-sky-400 bg-sky-500/12',
+            iconBg: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400',
+            glow: 'bg-cyan-500/20',
           },
         ];
 
         grid.innerHTML = cards
           .map(
             (card, i) => `
-          <div class="glass-panel rounded-2xl p-5 animate-fade-up stagger-${i + 1}">
-            <div class="flex items-start justify-between gap-3">
-              <div>
-                <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">${card.label}</p>
-                <p class="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-slate-900 dark:text-white mt-2">
-                  ${card.value}
-                </p>
-              </div>
-              <div class="w-10 h-10 rounded-xl ${card.accent} flex items-center justify-center shrink-0">
-                <i data-lucide="${card.icon}" class="w-5 h-5"></i>
+          <div class="surface-card rounded-2xl p-4 sm:p-5 relative overflow-hidden animate-fade-up stagger-${i + 1}">
+            <div class="pointer-events-none absolute -top-10 -right-10 w-28 h-28 rounded-full ${card.glow} blur-2xl"></div>
+            <div class="relative z-10 flex items-start justify-between gap-2">
+              <p class="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-zinc-400 leading-tight">${card.label}</p>
+              <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl ${card.iconBg} flex items-center justify-center shrink-0">
+                <i data-lucide="${card.icon}" class="w-4 h-4"></i>
               </div>
             </div>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-3 tabular-nums">
-              ${card.meta}
+            <p class="relative z-10 text-2xl sm:text-3xl font-display font-extrabold tabular-nums text-slate-900 dark:text-white mt-2.5 tracking-tight">
+              ${card.value}
             </p>
+            <div class="relative z-10 mt-2.5">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-semibold tabular-nums ${card.pillClass}">
+                ${card.pill}
+              </span>
+            </div>
           </div>
         `
           )
@@ -2228,14 +2359,14 @@
       function renderOverviewMeta() {
         $('overview-token-price').textContent = formatCurrency(state.globalConfig.defaultTokenPrice || 250);
         $('overview-apk-url').textContent = state.globalConfig.apkDownloadUrl || 'Not configured';
-        $('overview-pkg-name').textContent = state.globalConfig.packageName || 'com.emilocker.dpc';
+        $('overview-pkg-name').textContent = state.globalConfig.packageName || 'com.aistudio.smartmobilefinance.pkzmxq';
       }
 
       function renderAttentionList() {
         const container = $('attention-list');
         if (state.loading) {
           container.innerHTML = Array.from({ length: 3 })
-            .map(() => `<div class="py-3"><div class="h-4 w-2/3 rounded skeleton-shimmer"></div></div>`)
+            .map(() => `<div class="py-3"><div class="h-4 w-2/3 rounded skeleton-box"></div></div>`)
             .join('');
           return;
         }
@@ -2249,7 +2380,7 @@
 
         if (flagged.length === 0) {
           container.innerHTML = `
-            <div class="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+            <div class="py-6 text-center text-xs text-slate-500 dark:text-zinc-400">
               All active shopkeepers have healthy token balances and valid monthly plans.
             </div>
           `;
@@ -2265,20 +2396,25 @@
               ? days < 0
                 ? `Expired ${Math.abs(days)}d ago`
                 : `Expires in ${days}d (${formatShortDate(s.monthlyExpiry)})`
-              : `${s.tokens} token${s.tokens === 1 ? '' : 's'} remaining`;
+              : `${s.tokens} token${s.tokens === 1 ? '' : 's'} left`;
 
             return `
             <div class="py-3 flex items-center justify-between gap-3">
-              <div class="min-w-0">
-                <p class="text-sm font-semibold text-slate-900 dark:text-white truncate">${escapeHtml(s.name)}</p>
-                <p class="text-xs text-amber-600 dark:text-amber-400 mt-0.5 tabular-nums">
-                  ${escapeHtml(issueText)} · ${escapeHtml(s.phone)}
-                </p>
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-8 h-8 rounded-full bg-gradient-to-br ${getAvatarGradient(s.name)} text-white flex items-center justify-center text-[11px] font-display font-bold shrink-0">
+                  ${escapeHtml(getInitials(s.name))}
+                </div>
+                <div class="min-w-0">
+                  <p class="text-sm font-semibold text-slate-900 dark:text-white truncate">${escapeHtml(s.name)}</p>
+                  <p class="text-xs text-amber-600 dark:text-amber-400 mt-0.5 tabular-nums truncate">
+                    ${escapeHtml(issueText)} · ${escapeHtml(s.phone)}
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
                 data-open-billing="${escapeHtml(s.id)}"
-                class="h-9 px-3 rounded-xl bg-indigo-500/12 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+                class="tactile h-9 px-3 rounded-xl bg-violet-500/12 hover:bg-violet-500/20 text-violet-700 dark:text-cyan-300 text-xs font-semibold whitespace-nowrap shrink-0"
               >
                 ${isMonthly ? 'Extend' : 'Top Up'}
               </button>
@@ -2320,12 +2456,12 @@
       function renderStatusBadge(status) {
         const active = status === 'active';
         return active
-          ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 status-glow-active whitespace-nowrap">
-               <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+          ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/14 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 whitespace-nowrap">
+               <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 active-pulse-dot"></span>
                <span>Active</span>
              </span>`
-          : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30 status-glow-blocked whitespace-nowrap">
-               <i data-lucide="ban" class="w-3.5 h-3.5"></i>
+          : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/14 text-rose-700 dark:text-rose-300 border border-rose-500/25 whitespace-nowrap">
+               <i data-lucide="ban" class="w-3 h-3"></i>
                <span>Blocked</span>
              </span>`;
       }
@@ -2340,11 +2476,11 @@
             aria-label="${active ? 'Block' : 'Unblock'} ${escapeHtml(sk.name)}"
             data-toggle-status="${escapeHtml(sk.id)}"
             title="${active ? 'Tap to Block' : 'Tap to Unblock'}"
-            class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
-              active ? 'bg-emerald-500' : 'bg-rose-500/80'
+            class="tactile relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+              active ? 'bg-emerald-500' : 'bg-rose-500/85'
             }"
           >
-            <span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ease-in-out ${
+            <span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform duration-200 ease-in-out ${
               active ? 'translate-x-5' : 'translate-x-0'
             }"></span>
           </button>
@@ -2356,19 +2492,19 @@
           const days = getDaysUntil(sk.monthlyExpiry);
           const expired = days < 0;
           const soon = !expired && days <= 7;
-          const color = expired
-            ? 'text-rose-600 dark:text-rose-400'
+          const badgeClass = expired
+            ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400 border-rose-500/25'
             : soon
-            ? 'text-amber-600 dark:text-amber-400'
-            : 'text-indigo-600 dark:text-indigo-300';
+            ? 'bg-amber-500/12 text-amber-600 dark:text-amber-400 border-amber-500/25'
+            : 'bg-cyan-500/12 text-cyan-700 dark:text-cyan-300 border-cyan-500/25';
 
           return `
-            <div class="space-y-0.5">
-              <div class="flex items-center gap-1.5 text-xs font-semibold ${color}">
-                <i data-lucide="calendar-check" class="w-3.5 h-3.5"></i>
-                <span>Monthly Unlimited</span>
-              </div>
-              <p class="text-xs font-mono tabular-nums text-slate-600 dark:text-slate-400">
+            <div class="space-y-1">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${badgeClass}">
+                <i data-lucide="calendar-check" class="w-3 h-3"></i>
+                <span>Monthly</span>
+              </span>
+              <p class="text-xs font-mono tabular-nums text-slate-500 dark:text-zinc-400">
                 ${expired ? `Expired ${formatShortDate(sk.monthlyExpiry)}` : `Exp: ${formatShortDate(sk.monthlyExpiry)} (${days}d)`}
               </p>
             </div>
@@ -2376,17 +2512,19 @@
         }
 
         const low = sk.tokens <= 3;
+        const badgeClass = low
+          ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/25'
+          : 'bg-violet-500/12 text-violet-700 dark:text-violet-300 border-violet-500/25';
+
         return `
-          <div class="space-y-0.5">
-            <div class="flex items-center gap-1.5 text-xs font-semibold ${
-              low ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'
-            }">
-              <i data-lucide="coins" class="w-3.5 h-3.5"></i>
-              <span class="font-mono tabular-nums text-sm font-bold">${sk.tokens}</span>
-              <span>Tokens</span>
-            </div>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-              Rate: ${formatCurrency(state.globalConfig.defaultTokenPrice || 250)}/device
+          <div class="space-y-1">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${badgeClass}">
+              <i data-lucide="coins" class="w-3 h-3"></i>
+              <span>Token Mode</span>
+            </span>
+            <p class="text-xs text-slate-700 dark:text-zinc-300 tabular-nums">
+              <span class="font-display font-bold text-sm ${low ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}">${sk.tokens}</span>
+              <span class="text-slate-500 dark:text-zinc-400"> tokens · ${formatCurrency(state.globalConfig.defaultTokenPrice || 250)}/dev</span>
             </p>
           </div>
         `;
@@ -2403,12 +2541,12 @@
             .map(
               () => `
             <tr>
-              <td class="py-4 px-4"><div class="h-4 w-40 rounded skeleton-shimmer"></div></td>
-              <td class="py-4 px-4"><div class="h-6 w-20 rounded skeleton-shimmer"></div></td>
-              <td class="py-4 px-4"><div class="h-4 w-28 rounded skeleton-shimmer"></div></td>
-              <td class="py-4 px-4"><div class="h-4 w-12 ml-auto rounded skeleton-shimmer"></div></td>
-              <td class="py-4 px-4"><div class="h-8 w-32 rounded skeleton-shimmer"></div></td>
-              <td class="py-4 px-4"><div class="h-8 w-20 ml-auto rounded skeleton-shimmer"></div></td>
+              <td class="py-4 px-4"><div class="h-4 w-44 rounded skeleton-box"></div></td>
+              <td class="py-4 px-4"><div class="h-6 w-20 rounded-full skeleton-box"></div></td>
+              <td class="py-4 px-4"><div class="h-5 w-28 rounded skeleton-box"></div></td>
+              <td class="py-4 px-4"><div class="h-4 w-12 ml-auto rounded skeleton-box"></div></td>
+              <td class="py-4 px-4"><div class="h-8 w-36 rounded skeleton-box"></div></td>
+              <td class="py-4 px-4"><div class="h-8 w-20 ml-auto rounded skeleton-box"></div></td>
             </tr>
           `
             )
@@ -2417,10 +2555,10 @@
           mobileList.innerHTML = Array.from({ length: 3 })
             .map(
               () => `
-            <div class="glass-panel rounded-2xl p-4 space-y-3">
-              <div class="h-4 w-44 rounded skeleton-shimmer"></div>
-              <div class="h-3 w-32 rounded skeleton-shimmer"></div>
-              <div class="h-10 w-full rounded skeleton-shimmer"></div>
+            <div class="surface-card rounded-2xl p-4 space-y-3">
+              <div class="h-5 w-48 rounded skeleton-box"></div>
+              <div class="h-3.5 w-32 rounded skeleton-box"></div>
+              <div class="h-11 w-full rounded-xl skeleton-box"></div>
             </div>
           `
             )
@@ -2447,30 +2585,35 @@
 
         emptyState.classList.add('hidden');
 
-        // PC Table Rows
+        // PC Interactive Table Rows
         tbody.innerHTML = items
           .map((sk) => {
             const quickControls =
               sk.billingMode === 'tokens'
-                ? `<div class="inline-flex items-center gap-1">
-                     <button type="button" data-quick-token="${escapeHtml(sk.id)}" data-delta="5" class="h-8 px-2.5 rounded-lg bg-emerald-500/12 hover:bg-emerald-500/22 text-emerald-700 dark:text-emerald-300 font-mono text-xs font-semibold transition-colors">+5</button>
-                     <button type="button" data-quick-token="${escapeHtml(sk.id)}" data-delta="10" class="h-8 px-2.5 rounded-lg bg-emerald-500/12 hover:bg-emerald-500/22 text-emerald-700 dark:text-emerald-300 font-mono text-xs font-semibold transition-colors">+10</button>
-                     <button type="button" data-quick-token="${escapeHtml(sk.id)}" data-delta="-1" class="h-8 px-2.5 rounded-lg bg-rose-500/12 hover:bg-rose-500/22 text-rose-700 dark:text-rose-300 font-mono text-xs font-semibold transition-colors">-1</button>
-                     <button type="button" data-open-billing="${escapeHtml(sk.id)}" class="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors">Custom</button>
+                ? `<div class="inline-flex items-center gap-1.5">
+                     <button type="button" data-quick-token="${escapeHtml(sk.id)}" data-delta="5" class="tactile h-8 px-2.5 rounded-lg bg-emerald-500/12 hover:bg-emerald-500/22 text-emerald-700 dark:text-emerald-300 font-mono text-xs font-semibold">+5</button>
+                     <button type="button" data-quick-token="${escapeHtml(sk.id)}" data-delta="10" class="tactile h-8 px-2.5 rounded-lg bg-emerald-500/12 hover:bg-emerald-500/22 text-emerald-700 dark:text-emerald-300 font-mono text-xs font-semibold">+10</button>
+                     <button type="button" data-quick-token="${escapeHtml(sk.id)}" data-delta="-1" class="tactile h-8 px-2.5 rounded-lg bg-rose-500/12 hover:bg-rose-500/22 text-rose-700 dark:text-rose-300 font-mono text-xs font-semibold">-1</button>
+                     <button type="button" data-open-billing="${escapeHtml(sk.id)}" class="tactile h-8 px-2.5 rounded-lg border border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/[0.06] text-xs font-semibold text-slate-700 dark:text-zinc-200">Custom</button>
                    </div>`
-                : `<button type="button" data-open-billing="${escapeHtml(sk.id)}" class="h-8 px-3 rounded-lg bg-indigo-500/12 hover:bg-indigo-500/22 text-indigo-700 dark:text-indigo-300 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
+                : `<button type="button" data-open-billing="${escapeHtml(sk.id)}" class="tactile h-8 px-3 rounded-lg bg-violet-500/12 hover:bg-violet-500/22 text-violet-700 dark:text-cyan-300 text-xs font-semibold inline-flex items-center gap-1.5">
                      <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i>
                      <span>Set / Extend Plan</span>
                    </button>`;
 
             return `
-            <tr class="hover:bg-slate-100/60 dark:hover:bg-slate-800/35 transition-colors">
+            <tr class="hover:bg-slate-50/90 dark:hover:bg-white/[0.025] transition-colors">
               <td class="py-3.5 px-4">
-                <div class="min-w-0">
-                  <p class="font-semibold text-slate-900 dark:text-white truncate max-w-[240px]">${escapeHtml(sk.name)}</p>
-                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate max-w-[260px]">
-                    <span class="font-mono">${escapeHtml(sk.phone)}</span> · ${escapeHtml(sk.email)}
-                  </p>
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-9 h-9 rounded-full bg-gradient-to-br ${getAvatarGradient(sk.name)} text-white flex items-center justify-center text-xs font-display font-bold shrink-0 shadow-sm">
+                    ${escapeHtml(getInitials(sk.name))}
+                  </div>
+                  <div class="min-w-0">
+                    <p class="font-display font-semibold text-slate-900 dark:text-white truncate max-w-[210px]">${escapeHtml(sk.name)}</p>
+                    <p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5 truncate max-w-[240px]">
+                      <span class="font-mono">${escapeHtml(sk.phone)}</span> · ${escapeHtml(sk.email)}
+                    </p>
+                  </div>
                 </div>
               </td>
               <td class="py-3.5 px-4">
@@ -2482,8 +2625,8 @@
               <td class="py-3.5 px-4">
                 ${renderPlanCell(sk)}
               </td>
-              <td class="py-3.5 px-4 text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-white">
-                ${sk.totalDevicesLocked.toLocaleString('en-IN')}
+              <td class="py-3.5 px-4 text-right font-display font-bold tabular-nums text-slate-900 dark:text-white">
+                ${sk.totalDevicesLocked.toLocaleString('en-PK')}
               </td>
               <td class="py-3.5 px-4">
                 ${quickControls}
@@ -2494,7 +2637,7 @@
                     type="button"
                     data-open-billing="${escapeHtml(sk.id)}"
                     aria-label="Manage billing for ${escapeHtml(sk.name)}"
-                    class="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors"
+                    class="tactile h-9 px-3 rounded-xl border border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/[0.06] text-xs font-semibold text-slate-700 dark:text-zinc-200"
                   >
                     Billing
                   </button>
@@ -2502,7 +2645,7 @@
                     type="button"
                     data-edit-shopkeeper="${escapeHtml(sk.id)}"
                     aria-label="Edit ${escapeHtml(sk.name)}"
-                    class="h-9 w-9 rounded-lg border border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 transition-colors"
+                    class="tactile h-9 w-9 rounded-xl border border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/[0.06] flex items-center justify-center text-slate-600 dark:text-zinc-300"
                   >
                     <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                   </button>
@@ -2513,30 +2656,47 @@
           })
           .join('');
 
-        // Mobile Stacked Cards
+        // Mobile Stacked Shopkeeper Cards
         mobileList.innerHTML = items
           .map((sk) => {
+            const isBlocked = sk.status === 'blocked';
             const quickMobileControls =
               sk.billingMode === 'tokens'
-                ? `<div class="grid grid-cols-4 gap-2">
-                     <button type="button" data-quick-token="${escapeHtml(sk.id)}" data-delta="5" class="h-11 rounded-xl bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 font-mono text-xs font-bold">+5</button>
-                     <button type="button" data-quick-token="${escapeHtml(sk.id)}" data-delta="10" class="h-11 rounded-xl bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 font-mono text-xs font-bold">+10</button>
-                     <button type="button" data-quick-token="${escapeHtml(sk.id)}" data-delta="-1" class="h-11 rounded-xl bg-rose-500/12 text-rose-700 dark:text-rose-300 font-mono text-xs font-bold">-1</button>
-                     <button type="button" data-open-billing="${escapeHtml(sk.id)}" class="h-11 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200">Billing</button>
+                ? `<div class="grid grid-cols-4 gap-2 pt-1">
+                     <button type="button" data-quick-token="${escapeHtml(sk.id)}" data-delta="5" class="tactile h-11 rounded-xl bg-emerald-500/14 active:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 font-mono text-xs font-bold">+5</button>
+                     <button type="button" data-quick-token="${escapeHtml(sk.id)}" data-delta="10" class="tactile h-11 rounded-xl bg-emerald-500/14 active:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 font-mono text-xs font-bold">+10</button>
+                     <button type="button" data-open-billing="${escapeHtml(sk.id)}" class="tactile h-11 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] text-xs font-semibold text-slate-700 dark:text-zinc-200">Billing</button>
+                     <button type="button" data-toggle-status="${escapeHtml(sk.id)}" class="tactile h-11 rounded-xl ${
+                       isBlocked
+                         ? 'bg-emerald-500/14 text-emerald-700 dark:text-emerald-300'
+                         : 'bg-rose-500/14 text-rose-700 dark:text-rose-300'
+                     } text-xs font-semibold">${isBlocked ? 'Unblock' : 'Block'}</button>
                    </div>`
-                : `<button type="button" data-open-billing="${escapeHtml(sk.id)}" class="w-full h-11 rounded-xl bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 text-xs font-semibold flex items-center justify-center gap-1.5">
-                     <i data-lucide="calendar-plus" class="w-4 h-4"></i>
-                     <span>Set / Extend Monthly Expiry</span>
-                   </button>`;
+                : `<div class="grid grid-cols-3 gap-2 pt-1">
+                     <button type="button" data-open-billing="${escapeHtml(sk.id)}" class="col-span-2 tactile h-11 rounded-xl bg-violet-500/14 text-violet-700 dark:text-cyan-300 text-xs font-semibold flex items-center justify-center gap-1.5">
+                       <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                       <span>Extend Monthly</span>
+                     </button>
+                     <button type="button" data-toggle-status="${escapeHtml(sk.id)}" class="tactile h-11 rounded-xl ${
+                       isBlocked
+                         ? 'bg-emerald-500/14 text-emerald-700 dark:text-emerald-300'
+                         : 'bg-rose-500/14 text-rose-700 dark:text-rose-300'
+                     } text-xs font-semibold">${isBlocked ? 'Unblock' : 'Block'}</button>
+                   </div>`;
 
             return `
-            <div class="glass-panel rounded-2xl p-4 space-y-3.5">
+            <div class="surface-card rounded-2xl p-4 space-y-3.5">
               <div class="flex items-start justify-between gap-3">
-                <div class="min-w-0">
-                  <h3 class="text-sm font-bold text-slate-900 dark:text-white truncate">${escapeHtml(sk.name)}</h3>
-                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                    <span class="font-mono">${escapeHtml(sk.phone)}</span> · ${escapeHtml(sk.email)}
-                  </p>
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-10 h-10 rounded-full bg-gradient-to-br ${getAvatarGradient(sk.name)} text-white flex items-center justify-center text-xs font-display font-bold shrink-0 shadow-sm">
+                    ${escapeHtml(getInitials(sk.name))}
+                  </div>
+                  <div class="min-w-0">
+                    <h3 class="text-sm font-display font-bold text-slate-900 dark:text-white truncate">${escapeHtml(sk.name)}</h3>
+                    <p class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5 truncate">
+                      <span class="font-mono">${escapeHtml(sk.phone)}</span> · ${escapeHtml(sk.email)}
+                    </p>
+                  </div>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
                   ${renderStatusSwitch(sk)}
@@ -2544,19 +2704,19 @@
                     type="button"
                     data-edit-shopkeeper="${escapeHtml(sk.id)}"
                     aria-label="Edit ${escapeHtml(sk.name)}"
-                    class="h-10 w-10 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300"
+                    class="tactile h-10 w-10 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] flex items-center justify-center text-slate-600 dark:text-zinc-300"
                   >
                     <i data-lucide="pencil" class="w-4 h-4"></i>
                   </button>
                 </div>
               </div>
 
-              <div class="flex items-center justify-between gap-3 pt-2 border-t border-slate-200/70 dark:border-slate-800/80">
+              <div class="flex items-center justify-between gap-3 pt-2.5 border-t border-slate-200/70 dark:border-white/[0.07]">
                 ${renderPlanCell(sk)}
                 <div class="text-right space-y-1">
                   ${renderStatusBadge(sk.status)}
-                  <p class="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
-                    ${sk.totalDevicesLocked} devices locked
+                  <p class="text-[11px] text-slate-500 dark:text-zinc-400 font-mono tabular-nums">
+                    ${sk.totalDevicesLocked.toLocaleString('en-PK')} devices locked
                   </p>
                 </div>
               </div>
@@ -2568,22 +2728,33 @@
           .join('');
       }
 
+      // GPU-Accelerated Sliding Pill Indicator for Filter Tabs
       function updateFilterButtonsUI() {
+        const statusOrder = ['all', 'active', 'blocked'];
+        const statusIdx = Math.max(0, statusOrder.indexOf(state.filters.status));
+        const statusIndicator = $('status-pill-indicator');
+        if (statusIndicator) {
+          statusIndicator.style.transform = `translate3d(${statusIdx * 100}%, 0, 0)`;
+        }
+
         document.querySelectorAll('.status-filter-btn').forEach((btn) => {
           const active = btn.dataset.filterStatus === state.filters.status;
-          btn.className = `status-filter-btn h-8 px-3 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
-            active
-              ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
-              : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+          btn.className = `status-filter-btn relative z-10 h-8 px-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+            active ? 'text-slate-900 dark:text-white' : 'text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'
           }`;
         });
 
+        const billingOrder = ['all', 'tokens', 'monthly'];
+        const billingIdx = Math.max(0, billingOrder.indexOf(state.filters.billing));
+        const billingIndicator = $('billing-pill-indicator');
+        if (billingIndicator) {
+          billingIndicator.style.transform = `translate3d(${billingIdx * 100}%, 0, 0)`;
+        }
+
         document.querySelectorAll('.billing-filter-btn').forEach((btn) => {
           const active = btn.dataset.filterBilling === state.filters.billing;
-          btn.className = `billing-filter-btn h-8 px-3 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
-            active
-              ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
-              : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+          btn.className = `billing-filter-btn relative z-10 h-8 px-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+            active ? 'text-slate-900 dark:text-white' : 'text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'
           }`;
         });
       }
@@ -2596,26 +2767,26 @@
         const isActive = state.formState.status === 'active';
         const isEditing = Boolean($('sk-id').value);
 
-        $('sk-mode-tokens-btn').className = `h-10 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
+        $('sk-mode-tokens-btn').className = `tactile h-10 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 ${
           isTokens
-            ? 'bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm'
-            : 'text-slate-500 dark:text-slate-400'
+            ? 'bg-white dark:bg-obsidian-elevated text-violet-700 dark:text-cyan-300 shadow-sm'
+            : 'text-slate-500 dark:text-zinc-400'
         }`;
-        $('sk-mode-monthly-btn').className = `h-10 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
+        $('sk-mode-monthly-btn').className = `tactile h-10 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 ${
           !isTokens
-            ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm'
-            : 'text-slate-500 dark:text-slate-400'
+            ? 'bg-white dark:bg-obsidian-elevated text-violet-700 dark:text-cyan-300 shadow-sm'
+            : 'text-slate-500 dark:text-zinc-400'
         }`;
 
-        $('sk-status-active-btn').className = `h-10 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
+        $('sk-status-active-btn').className = `tactile h-10 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 ${
           isActive
             ? 'bg-emerald-500 text-white shadow-sm'
-            : 'text-slate-500 dark:text-slate-400'
+            : 'text-slate-500 dark:text-zinc-400'
         }`;
-        $('sk-status-blocked-btn').className = `h-10 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
+        $('sk-status-blocked-btn').className = `tactile h-10 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 ${
           !isActive
             ? 'bg-rose-500 text-white shadow-sm'
-            : 'text-slate-500 dark:text-slate-400'
+            : 'text-slate-500 dark:text-zinc-400'
         }`;
 
         $('trial-tokens-row').classList.toggle('hidden', isEditing || !isTokens);
@@ -2626,7 +2797,7 @@
         toggleBtn.setAttribute('aria-checked', String(state.formState.trialTokens));
         toggleBtn.classList.toggle('bg-emerald-500', state.formState.trialTokens);
         toggleBtn.classList.toggle('bg-slate-300', !state.formState.trialTokens);
-        toggleBtn.classList.toggle('dark:bg-slate-700', !state.formState.trialTokens);
+        toggleBtn.classList.toggle('dark:bg-zinc-700', !state.formState.trialTokens);
         const knob = toggleBtn.querySelector('span');
         knob.classList.toggle('translate-x-5', state.formState.trialTokens);
         knob.classList.toggle('translate-x-0', !state.formState.trialTokens);
@@ -2759,15 +2930,15 @@
         if (!sk) return;
 
         const isTokens = state.billingModal.mode === 'tokens';
-        $('bill-tab-tokens').className = `h-10 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
+        $('bill-tab-tokens').className = `tactile h-10 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 ${
           isTokens
-            ? 'bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm'
-            : 'text-slate-500 dark:text-slate-400'
+            ? 'bg-white dark:bg-obsidian-elevated text-violet-700 dark:text-cyan-300 shadow-sm'
+            : 'text-slate-500 dark:text-zinc-400'
         }`;
-        $('bill-tab-monthly').className = `h-10 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
+        $('bill-tab-monthly').className = `tactile h-10 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 ${
           !isTokens
-            ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm'
-            : 'text-slate-500 dark:text-slate-400'
+            ? 'bg-white dark:bg-obsidian-elevated text-violet-700 dark:text-cyan-300 shadow-sm'
+            : 'text-slate-500 dark:text-zinc-400'
         }`;
 
         $('bill-panel-tokens').classList.toggle('hidden', !isTokens);
@@ -2885,7 +3056,7 @@
         btn.setAttribute('aria-checked', String(checked));
         btn.classList.toggle('bg-emerald-500', checked);
         btn.classList.toggle('bg-slate-300', !checked);
-        btn.classList.toggle('dark:bg-slate-700', !checked);
+        btn.classList.toggle('dark:bg-zinc-700', !checked);
         const knob = btn.querySelector('span');
         knob.classList.toggle('translate-x-5', checked);
         knob.classList.toggle('translate-x-0', !checked);
@@ -3083,7 +3254,6 @@
         refreshIcons();
       });
 
-      // Add Shopkeeper triggers
       ['header-add-shopkeeper-btn', 'mobile-add-shopkeeper-btn', 'empty-add-shopkeeper-btn'].forEach((id) => {
         $(id).addEventListener('click', () => openShopkeeperModal(null));
       });
@@ -3095,11 +3265,24 @@
           showToast('No shopkeepers to export.', 'warning');
           return;
         }
-        const headers = ['ID', 'Name', 'Phone', 'Email', 'Status', 'Billing Mode', 'Tokens', 'Monthly Expiry', 'Total Devices Locked', 'Created At'];
+        const tokenPrice = state.globalConfig.defaultTokenPrice || 250;
+        const headers = ['ID', 'Name', 'Phone', 'Email', 'Status', 'Billing Mode', 'Tokens', 'Token Credit (PKR)', 'Monthly Expiry', 'Total Devices Locked', 'Created At'];
         const csvLines = [
           headers.join(','),
           ...rows.map((s) =>
-            [s.id, s.name, s.phone, s.email, s.status, s.billingMode, s.tokens, s.monthlyExpiry, s.totalDevicesLocked, s.createdAt]
+            [
+              s.id,
+              s.name,
+              s.phone,
+              s.email,
+              s.status,
+              s.billingMode,
+              s.tokens,
+              formatCurrency((s.tokens || 0) * tokenPrice),
+              s.monthlyExpiry,
+              s.totalDevicesLocked,
+              s.createdAt,
+            ]
               .map((cell) => `"${String(cell ?? '').replaceAll('"', '""')}"`)
               .join(',')
           ),
@@ -3152,7 +3335,6 @@
         window.location.reload();
       });
 
-      // Password Visibility Toggle
       $('toggle-password-btn').addEventListener('click', () => {
         const input = $('login-password');
         const showing = input.type === 'text';
@@ -3161,14 +3343,13 @@
         refreshIcons();
       });
 
-      // Sign In Form Submit
       $('login-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         $('login-error').classList.add('hidden');
 
         if (resolved.isPlaceholder || !auth) {
           $('login-error-text').textContent =
-            'Firebase config placeholder detected. Paste your firebaseConfig in index.html or click "Connect Config Now".';
+            'Firebase config placeholder detected. Paste your firebaseConfig in index.html or click "Connect Config".';
           $('login-error').classList.remove('hidden');
           return;
         }
@@ -3201,7 +3382,6 @@
         }
       });
 
-      // Sign Out
       document.querySelectorAll('[data-action="sign-out"]').forEach((btn) => {
         btn.addEventListener('click', async () => {
           if (state.unsubscribeShopkeepers) {
@@ -3224,7 +3404,6 @@
         });
       });
 
-      // Auth State Listener
       if (auth) {
         onAuthStateChanged(auth, (user) => {
           state.user = user;
@@ -3248,7 +3427,6 @@
         });
       }
 
-      // Initial Icon Render
       refreshIcons();
     </script>
   </body>
