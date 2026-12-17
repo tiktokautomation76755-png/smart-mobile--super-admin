@@ -1,0 +1,3255 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>EMI Locker Super Admin</title>
+    <meta
+      name="description"
+      content="Responsive Super Admin web dashboard for managing shopkeepers, token and monthly billing, device lock status, and Android QR provisioning via Firebase."
+    />
+    <meta property="og:title" content="EMI Locker Super Admin" />
+    <meta
+      property="og:description"
+      content="Responsive Super Admin web dashboard for managing shopkeepers, token and monthly billing, device lock status, and Android QR provisioning via Firebase."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Prevent theme flash before paint -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('superadmin_theme');
+          var isDark = saved ? saved === 'dark' : true;
+          document.documentElement.classList.toggle('dark', isDark);
+        } catch (e) {
+          document.documentElement.classList.add('dark');
+        }
+      })();
+    </script>
+
+    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+              mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+            },
+            colors: {
+              slate: {
+                950: '#070B14',
+              },
+            },
+          },
+        },
+      };
+    </script>
+
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+      :root {
+        --glass-bg: rgba(255, 255, 255, 0.84);
+        --glass-bg-elevated: rgba(255, 255, 255, 0.94);
+        --glass-border: rgba(15, 23, 42, 0.08);
+        --glass-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.08);
+        --shimmer-base: rgba(148, 163, 184, 0.16);
+        --shimmer-highlight: rgba(255, 255, 255, 0.55);
+      }
+
+      html.dark {
+        --glass-bg: rgba(15, 23, 42, 0.68);
+        --glass-bg-elevated: rgba(15, 23, 42, 0.88);
+        --glass-border: rgba(148, 163, 184, 0.14);
+        --glass-shadow: 0 16px 40px -16px rgba(2, 6, 23, 0.65);
+        --shimmer-base: rgba(30, 41, 59, 0.72);
+        --shimmer-highlight: rgba(51, 65, 85, 0.55);
+      }
+
+      body {
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
+      .tabular-nums {
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Glassmorphism Surfaces */
+      .glass-panel {
+        background: var(--glass-bg);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border: 1px solid var(--glass-border);
+        box-shadow: var(--glass-shadow);
+      }
+
+      .glass-modal {
+        background: var(--glass-bg-elevated);
+        backdrop-filter: blur(24px);
+        -webkit-backdrop-filter: blur(24px);
+        border: 1px solid var(--glass-border);
+        box-shadow: 0 24px 60px -15px rgba(2, 6, 23, 0.5);
+      }
+
+      /* Ambient Background Mesh */
+      .ambient-canvas {
+        background-image:
+          radial-gradient(680px circle at 12% 8%, rgba(16, 185, 129, 0.09), transparent 55%),
+          radial-gradient(640px circle at 88% 12%, rgba(99, 102, 241, 0.11), transparent 55%),
+          radial-gradient(560px circle at 50% 95%, rgba(16, 185, 129, 0.05), transparent 60%);
+      }
+
+      html:not(.dark) .ambient-canvas {
+        background-image:
+          radial-gradient(680px circle at 12% 8%, rgba(16, 185, 129, 0.07), transparent 55%),
+          radial-gradient(640px circle at 88% 12%, rgba(99, 102, 241, 0.08), transparent 55%);
+      }
+
+      /* Animations (Compositor-Only) */
+      @keyframes fadeUp {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes modalIn {
+        from {
+          opacity: 0;
+          transform: scale(0.96) translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1) translateY(0);
+        }
+      }
+
+      @keyframes toastIn {
+        from {
+          opacity: 0;
+          transform: translateY(12px) scale(0.97);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      @keyframes shimmer {
+        0% {
+          background-position: -200% 0;
+        }
+        100% {
+          background-position: 200% 0;
+        }
+      }
+
+      .animate-fade-up {
+        animation: fadeUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+
+      .stagger-1 { animation-delay: 40ms; }
+      .stagger-2 { animation-delay: 80ms; }
+      .stagger-3 { animation-delay: 120ms; }
+      .stagger-4 { animation-delay: 160ms; }
+
+      .animate-modal-in {
+        animation: modalIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+
+      .animate-toast-in {
+        animation: toastIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+
+      .skeleton-shimmer {
+        background: linear-gradient(
+          90deg,
+          var(--shimmer-base) 25%,
+          var(--shimmer-highlight) 50%,
+          var(--shimmer-base) 75%
+        );
+        background-size: 200% 100%;
+        animation: shimmer 1.4s infinite linear;
+      }
+
+      /* Glowing Status Badges */
+      .status-glow-active {
+        box-shadow: 0 0 18px -4px rgba(16, 185, 129, 0.45);
+      }
+
+      .status-glow-blocked {
+        box-shadow: 0 0 18px -4px rgba(244, 63, 94, 0.42);
+      }
+
+      /* Respect Reduced Motion */
+      @media (prefers-reduced-motion: reduce) {
+        .animate-fade-up,
+        .animate-modal-in,
+        .animate-toast-in,
+        .skeleton-shimmer {
+          animation: none !important;
+        }
+      }
+
+      /* Custom Scrollbar */
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: rgba(148, 163, 184, 0.28);
+        border-radius: 9999px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: rgba(148, 163, 184, 0.45);
+      }
+    </style>
+  </head>
+
+  <body
+    class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 ambient-canvas transition-colors duration-200 selection:bg-emerald-500/20 selection:text-emerald-600 dark:selection:text-emerald-300"
+  >
+    <!-- Toast Container -->
+    <div
+      id="toast-container"
+      aria-live="polite"
+      class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-[90] flex flex-col gap-2 pointer-events-none"
+    ></div>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 1: FULL-SCREEN SUPER ADMIN LOGIN                               -->
+    <!-- ===================================================================== -->
+    <section
+      id="login-screen"
+      class="min-h-screen w-full flex items-center justify-center p-4 sm:p-6 relative overflow-hidden"
+    >
+      <div class="w-full max-w-md animate-fade-up relative z-10">
+        <!-- Theme Toggle on Login -->
+        <div class="flex items-center justify-between mb-6">
+          <div class="flex items-center gap-3">
+            <div
+              class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20"
+            >
+              <i data-lucide="shield-check" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h1 class="text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+                EMI Locker Console
+              </h1>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Super Admin Access Portal</p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            data-action="toggle-theme"
+            aria-label="Toggle color theme"
+            class="h-10 w-10 rounded-xl glass-panel flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+          >
+            <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+            <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+          </button>
+        </div>
+
+        <!-- Login Card -->
+        <div class="glass-panel rounded-2xl p-6 sm:p-8">
+          <div class="mb-6">
+            <h2 class="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+              Sign in to Super Admin
+            </h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+              Authenticate with your Firebase Super Admin credentials to manage shopkeepers and device locks.
+            </p>
+          </div>
+
+          <!-- Placeholder Config Notice (Only visible when FIREBASE_CONFIG has placeholder values) -->
+          <div
+            id="placeholder-config-banner"
+            class="hidden mb-5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-800 dark:text-amber-200"
+          >
+            <div class="flex items-start gap-2.5">
+              <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-500 shrink-0 mt-0.5"></i>
+              <div class="space-y-2 flex-1">
+                <p class="font-semibold">Firebase Config Placeholder Active</p>
+                <p class="text-amber-700/90 dark:text-amber-200/80 leading-relaxed">
+                  Paste your Android app's <code class="font-mono font-semibold">firebaseConfig</code> at the top of <code class="font-mono">index.html</code>, or connect below to test live.
+                </p>
+                <div class="flex flex-wrap gap-2 pt-1">
+                  <button
+                    type="button"
+                    id="open-config-modal-btn"
+                    class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 font-medium text-amber-900 dark:text-amber-100 transition-colors whitespace-nowrap"
+                  >
+                    Connect Config Now
+                  </button>
+                  <button
+                    type="button"
+                    id="enter-demo-mode-btn"
+                    class="px-3 py-1.5 rounded-lg bg-slate-900/10 dark:bg-white/10 hover:bg-slate-900/20 dark:hover:bg-white/20 font-medium text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap"
+                  >
+                    Preview UI (Local Sandbox)
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Auth Error Alert -->
+          <div
+            id="login-error"
+            class="hidden mb-5 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-xs text-rose-700 dark:text-rose-300 flex items-start gap-2.5"
+          >
+            <i data-lucide="alert-circle" class="w-4 h-4 text-rose-500 shrink-0 mt-0.5"></i>
+            <span id="login-error-text">Authentication failed. Please check your credentials.</span>
+          </div>
+
+          <form id="login-form" class="space-y-4">
+            <div>
+              <label for="login-email" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Admin Email
+              </label>
+              <div class="relative">
+                <i
+                  data-lucide="mail"
+                  class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                ></i>
+                <input
+                  id="login-email"
+                  type="email"
+                  required
+                  autocomplete="email"
+                  placeholder="admin@yourdomain.com"
+                  class="w-full h-11 pl-10 pr-4 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label for="login-password" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Password
+              </label>
+              <div class="relative">
+                <i
+                  data-lucide="lock"
+                  class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                ></i>
+                <input
+                  id="login-password"
+                  type="password"
+                  required
+                  autocomplete="current-password"
+                  placeholder="Enter your password"
+                  class="w-full h-11 pl-10 pr-11 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all"
+                />
+                <button
+                  type="button"
+                  id="toggle-password-btn"
+                  aria-label="Toggle password visibility"
+                  class="absolute right-2.5 top-1/2 -translate-y-1/2 h-8 w-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
+                >
+                  <i data-lucide="eye" class="w-4 h-4" id="password-eye-icon"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-1">
+              <label class="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 cursor-pointer select-none">
+                <input
+                  id="remember-session"
+                  type="checkbox"
+                  checked
+                  class="w-4 h-4 rounded border-slate-300 dark:border-slate-700 text-emerald-500 focus:ring-emerald-500/40 bg-transparent"
+                />
+                <span>Keep me signed in</span>
+              </label>
+            </div>
+
+            <button
+              id="login-submit-btn"
+              type="submit"
+              class="w-full h-11 rounded-xl bg-gradient-to-r from-emerald-500 to-indigo-600 hover:from-emerald-400 hover:to-indigo-500 text-white text-sm font-semibold shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition-all active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              <span id="login-btn-text">Sign In to Dashboard</span>
+              <i data-lucide="arrow-right" class="w-4 h-4" id="login-btn-icon"></i>
+            </button>
+          </form>
+        </div>
+
+        <p class="text-center text-xs text-slate-500 dark:text-slate-500 mt-5">
+          Protected by Firebase Authentication · Direct Firestore Sync
+        </p>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 2: AUTHENTICATED SUPER ADMIN WORKSPACE                         -->
+    <!-- ===================================================================== -->
+    <div id="app-shell" class="hidden min-h-screen flex flex-col lg:flex-row">
+      <!-- Desktop Fixed Sidebar (PC) -->
+      <aside
+        class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 glass-panel border-r border-t-0 border-b-0 border-l-0 z-30"
+      >
+        <!-- Brand Header -->
+        <div class="h-16 px-5 flex items-center gap-3 border-b border-slate-200/70 dark:border-slate-800/80 shrink-0">
+          <div
+            class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-emerald-500/20 shrink-0"
+          >
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+          </div>
+          <span class="text-base font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap truncate">
+            EMI Locker
+          </span>
+        </div>
+
+        <!-- Navigation Links -->
+        <nav class="flex-1 p-3.5 space-y-1.5 overflow-y-auto" aria-label="Sidebar Navigation">
+          <button
+            type="button"
+            data-nav="overview"
+            class="nav-item w-full h-11 px-3.5 rounded-xl flex items-center gap-3 text-sm font-medium transition-all whitespace-nowrap"
+          >
+            <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+            <span>Overview</span>
+          </button>
+
+          <button
+            type="button"
+            data-nav="shopkeepers"
+            class="nav-item w-full h-11 px-3.5 rounded-xl flex items-center justify-between text-sm font-medium transition-all whitespace-nowrap"
+          >
+            <span class="flex items-center gap-3">
+              <i data-lucide="store" class="w-4 h-4 shrink-0"></i>
+              <span>Shopkeepers</span>
+            </span>
+            <span
+              id="sidebar-shopkeeper-count"
+              class="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400"
+            >
+              0
+            </span>
+          </button>
+
+          <button
+            type="button"
+            data-nav="settings"
+            class="nav-item w-full h-11 px-3.5 rounded-xl flex items-center gap-3 text-sm font-medium transition-all whitespace-nowrap"
+          >
+            <i data-lucide="sliders-horizontal" class="w-4 h-4 shrink-0"></i>
+            <span>Global Settings</span>
+          </button>
+        </nav>
+
+        <!-- Sidebar Bottom Account & Theme -->
+        <div class="p-3.5 border-t border-slate-200/70 dark:border-slate-800/80 space-y-2.5 shrink-0">
+          <div class="px-2.5 py-2 rounded-xl bg-slate-100/80 dark:bg-slate-900/60 flex items-center gap-2.5">
+            <div
+              class="w-8 h-8 rounded-lg bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-semibold text-xs shrink-0"
+              id="admin-avatar-initials"
+            >
+              SA
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-semibold text-slate-900 dark:text-white truncate">Super Admin</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate" id="admin-email-display">
+                admin@domain.com
+              </p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              data-action="toggle-theme"
+              class="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/50 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+            >
+              <i data-lucide="sun" class="w-3.5 h-3.5 hidden dark:block"></i>
+              <i data-lucide="moon" class="w-3.5 h-3.5 block dark:hidden"></i>
+              <span class="dark:hidden">Dark</span>
+              <span class="hidden dark:inline">Light</span>
+            </button>
+
+            <button
+              type="button"
+              data-action="sign-out"
+              class="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/50 hover:bg-rose-500/10 hover:border-rose-500/30 hover:text-rose-600 dark:hover:text-rose-400 text-xs font-medium text-slate-700 dark:text-slate-300 flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+            >
+              <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+              <span>Sign Out</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Workspace Column -->
+      <div class="flex-1 lg:pl-64 flex flex-col min-h-screen pb-20 lg:pb-8">
+        <!-- Sticky Top Header (Mobile & Desktop) -->
+        <header
+          class="sticky top-0 z-20 h-14 lg:h-16 px-4 sm:px-6 lg:px-8 glass-panel border-t-0 border-l-0 border-r-0 flex items-center justify-between gap-4"
+        >
+          <div class="flex items-center gap-3 min-w-0">
+            <div
+              class="lg:hidden w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-indigo-600 flex items-center justify-center text-white shrink-0"
+            >
+              <i data-lucide="shield-check" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <h2
+                id="header-page-title"
+                class="text-base lg:text-lg font-bold tracking-tight text-slate-900 dark:text-white truncate"
+              >
+                Overview
+              </h2>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+            <!-- Demo Badge when running in Local Sandbox -->
+            <button
+              type="button"
+              id="demo-mode-exit-btn"
+              class="hidden h-9 px-3 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-semibold items-center gap-1.5 whitespace-nowrap hover:bg-amber-500/25 transition-colors"
+            >
+              <i data-lucide="flask-conical" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">Local Sandbox</span>
+              <span class="sm:hidden">Demo</span>
+            </button>
+
+            <!-- Mobile Theme & Signout -->
+            <button
+              type="button"
+              data-action="toggle-theme"
+              aria-label="Toggle theme"
+              class="lg:hidden h-10 w-10 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/60 flex items-center justify-center text-slate-600 dark:text-slate-300"
+            >
+              <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+              <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+            </button>
+
+            <button
+              type="button"
+              data-action="sign-out"
+              aria-label="Sign out"
+              class="lg:hidden h-10 w-10 rounded-xl border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-slate-900/60 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-rose-500"
+            >
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+            </button>
+
+            <!-- Primary CTA -->
+            <button
+              type="button"
+              id="header-add-shopkeeper-btn"
+              class="h-10 px-3.5 sm:px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-indigo-600 hover:from-emerald-400 hover:to-indigo-500 text-white text-xs sm:text-sm font-semibold shadow-md shadow-emerald-500/20 flex items-center gap-2 transition-all active:scale-[0.98] whitespace-nowrap shrink-0"
+            >
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Add Shopkeeper</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Main Content Viewport -->
+        <main class="flex-1 w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-6">
+          <!-- =============================================================== -->
+          <!-- VIEW A: OVERVIEW & KPI CARDS                                    -->
+          <!-- =============================================================== -->
+          <div id="view-overview" class="space-y-6">
+            <!-- 4 KPI Cards -->
+            <div id="kpi-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+              <!-- Populated dynamically (with skeleton loading state initially) -->
+            </div>
+
+            <!-- Expiring / Low Token Watchlist + Quick Action Strip -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 animate-fade-up stagger-3">
+              <div class="glass-panel rounded-2xl p-5 lg:col-span-2">
+                <div class="flex items-center justify-between gap-4 mb-4">
+                  <div>
+                    <h3 class="text-sm font-bold text-slate-900 dark:text-white">
+                      Attention Required
+                    </h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      Low token balances (≤ 3) and monthly plans expiring within 7 days
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    data-nav="shopkeepers"
+                    class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline whitespace-nowrap shrink-0"
+                  >
+                    View all
+                  </button>
+                </div>
+                <div id="attention-list" class="divide-y divide-slate-200/70 dark:divide-slate-800/80">
+                  <!-- Populated dynamically -->
+                </div>
+              </div>
+
+              <div class="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-4">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900 dark:text-white">
+                    Current Provisioning Rate
+                  </h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Synced from <code class="font-mono">app_config/qr_provisioning</code>
+                  </p>
+                  <div class="mt-4 flex items-baseline gap-2">
+                    <span
+                      id="overview-token-price"
+                      class="text-3xl font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400"
+                    >
+                      ₹250
+                    </span>
+                    <span class="text-xs text-slate-500 dark:text-slate-400">/ device token</span>
+                  </div>
+                  <div class="mt-3 text-xs text-slate-600 dark:text-slate-400 space-y-1">
+                    <p class="truncate">
+                      APK: <span id="overview-apk-url" class="font-mono text-slate-800 dark:text-slate-200">Not configured</span>
+                    </p>
+                    <p class="truncate">
+                      Package: <span id="overview-pkg-name" class="font-mono text-slate-800 dark:text-slate-200">com.emilocker.dpc</span>
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  data-nav="settings"
+                  class="w-full h-10 px-4 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white/70 dark:bg-slate-900/60 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center justify-center gap-2 transition-colors"
+                >
+                  <i data-lucide="settings-2" class="w-4 h-4"></i>
+                  <span>Configure Global Settings</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- =============================================================== -->
+          <!-- VIEW B: SHOPKEEPERS DIRECTORY & BILLING CONTROLS                -->
+          <!-- (Shown in both Overview below KPIs and full Shopkeepers tab)    -->
+          <!-- =============================================================== -->
+          <section id="view-shopkeepers" class="space-y-4 animate-fade-up stagger-4">
+            <!-- Filter & Search Toolbar -->
+            <div class="glass-panel rounded-2xl p-4 space-y-3">
+              <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <!-- Search Input -->
+                <div class="relative flex-1 max-w-md">
+                  <i
+                    data-lucide="search"
+                    class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  ></i>
+                  <input
+                    id="search-input"
+                    type="search"
+                    placeholder="Search shopkeeper by name, phone, or email..."
+                    class="w-full h-10 pl-10 pr-4 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700/80 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition-all"
+                  />
+                </div>
+
+                <!-- Controls: Sort + Export -->
+                <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                  <select
+                    id="sort-select"
+                    aria-label="Sort shopkeepers"
+                    class="h-10 px-3 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700/80 text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                  >
+                    <option value="newest">Sort: Newest First</option>
+                    <option value="devices">Sort: Most Locked Devices</option>
+                    <option value="tokens-low">Sort: Lowest Tokens</option>
+                    <option value="name">Sort: Name (A–Z)</option>
+                  </select>
+
+                  <button
+                    type="button"
+                    id="export-csv-btn"
+                    class="h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white/80 dark:bg-slate-900/70 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    <span>Export CSV</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Segmented Filter Bars -->
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1 border-t border-slate-200/70 dark:border-slate-800/80">
+                <div class="flex items-center gap-3 flex-wrap">
+                  <!-- Status Filter -->
+                  <div class="inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-900/80 border border-slate-200/60 dark:border-slate-800">
+                    <button
+                      type="button"
+                      data-filter-status="all"
+                      class="status-filter-btn h-8 px-3 rounded-lg text-xs font-semibold transition-all whitespace-nowrap"
+                    >
+                      All Status
+                    </button>
+                    <button
+                      type="button"
+                      data-filter-status="active"
+                      class="status-filter-btn h-8 px-3 rounded-lg text-xs font-semibold transition-all whitespace-nowrap"
+                    >
+                      Active
+                    </button>
+                    <button
+                      type="button"
+                      data-filter-status="blocked"
+                      class="status-filter-btn h-8 px-3 rounded-lg text-xs font-semibold transition-all whitespace-nowrap"
+                    >
+                      Blocked
+                    </button>
+                  </div>
+
+                  <!-- Billing Mode Filter -->
+                  <div class="inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-900/80 border border-slate-200/60 dark:border-slate-800">
+                    <button
+                      type="button"
+                      data-filter-billing="all"
+                      class="billing-filter-btn h-8 px-3 rounded-lg text-xs font-semibold transition-all whitespace-nowrap"
+                    >
+                      All Plans
+                    </button>
+                    <button
+                      type="button"
+                      data-filter-billing="tokens"
+                      class="billing-filter-btn h-8 px-3 rounded-lg text-xs font-semibold transition-all whitespace-nowrap"
+                    >
+                      Token Mode
+                    </button>
+                    <button
+                      type="button"
+                      data-filter-billing="monthly"
+                      class="billing-filter-btn h-8 px-3 rounded-lg text-xs font-semibold transition-all whitespace-nowrap"
+                    >
+                      Monthly Mode
+                    </button>
+                  </div>
+                </div>
+
+                <p class="text-xs text-slate-500 dark:text-slate-400 tabular-nums" id="results-summary">
+                  Showing 0 shopkeepers
+                </p>
+              </div>
+            </div>
+
+            <!-- PC Interactive Table (hidden on mobile < md) -->
+            <div class="hidden md:block glass-panel rounded-2xl overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="border-b border-slate-200/80 dark:border-slate-800/90 text-[11px] font-semibold tracking-wider text-slate-500 dark:text-slate-400 uppercase bg-slate-50/60 dark:bg-slate-900/40">
+                      <th class="py-3.5 px-4">Shopkeeper</th>
+                      <th class="py-3.5 px-4">Status</th>
+                      <th class="py-3.5 px-4">Plan & Balance</th>
+                      <th class="py-3.5 px-4 text-right">Locked Devices</th>
+                      <th class="py-3.5 px-4">Quick Billing</th>
+                      <th class="py-3.5 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody
+                    id="shopkeepers-table-body"
+                    class="divide-y divide-slate-200/70 dark:divide-slate-800/70 text-sm"
+                  >
+                    <!-- Rows rendered via JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Mobile Stacked Cards (visible < md) -->
+            <div id="shopkeepers-mobile-list" class="md:hidden space-y-3">
+              <!-- Cards rendered via JS -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="shopkeepers-empty-state" class="hidden glass-panel rounded-2xl p-10 text-center">
+              <div
+                class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800/80 flex items-center justify-center mx-auto mb-3 text-slate-400"
+              >
+                <i data-lucide="store" class="w-6 h-6"></i>
+              </div>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">No shopkeepers found</h3>
+              <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
+                Add your first shopkeeper account or clear your active search and status filters.
+              </p>
+              <div class="mt-5 flex items-center justify-center gap-3">
+                <button
+                  type="button"
+                  id="clear-filters-btn"
+                  class="hidden h-10 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300"
+                >
+                  Clear Filters
+                </button>
+                <button
+                  type="button"
+                  id="empty-add-shopkeeper-btn"
+                  class="h-10 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-semibold flex items-center gap-1.5"
+                >
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  <span>Add First Shopkeeper</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- =============================================================== -->
+          <!-- VIEW C: GLOBAL SETTINGS (app_config/qr_provisioning)            -->
+          <!-- =============================================================== -->
+          <section id="view-settings" class="hidden space-y-6 animate-fade-up">
+            <div class="grid grid-cols-1 xl:grid-cols-5 gap-6">
+              <!-- Settings Form -->
+              <form id="global-settings-form" class="xl:col-span-3 glass-panel rounded-2xl p-5 sm:p-6 space-y-5">
+                <div class="flex items-start justify-between gap-4 pb-4 border-b border-slate-200/70 dark:border-slate-800/80">
+                  <div>
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white">
+                      Global Billing & QR Provisioning Config
+                    </h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                      Saved directly to Firestore document <code class="font-mono">app_config/qr_provisioning</code>
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    id="reset-settings-defaults-btn"
+                    class="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+                  >
+                    Reset Defaults
+                  </button>
+                </div>
+
+                <!-- Pricing & APK Release -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label for="cfg-token-price" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                      Default Token Price (Rs. / Device)
+                    </label>
+                    <div class="relative">
+                      <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-mono text-slate-400">₹</span>
+                      <input
+                        id="cfg-token-price"
+                        type="number"
+                        min="1"
+                        step="1"
+                        required
+                        class="w-full h-11 pl-8 pr-4 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-sm font-mono tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                      />
+                    </div>
+                    <div class="flex items-center gap-1.5 mt-2">
+                      <button type="button" data-preset-price="250" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/15 hover:text-emerald-600 dark:hover:text-emerald-400 text-[11px] font-mono font-medium transition-colors">₹250</button>
+                      <button type="button" data-preset-price="275" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/15 hover:text-emerald-600 dark:hover:text-emerald-400 text-[11px] font-mono font-medium transition-colors">₹275</button>
+                      <button type="button" data-preset-price="300" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/15 hover:text-emerald-600 dark:hover:text-emerald-400 text-[11px] font-mono font-medium transition-colors">₹300</button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label for="cfg-support-phone" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                      Super Admin Support Phone
+                    </label>
+                    <input
+                      id="cfg-support-phone"
+                      type="text"
+                      placeholder="+91 98765 43210"
+                      class="w-full h-11 px-3.5 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label for="cfg-apk-url" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                    GitHub Release APK URL
+                  </label>
+                  <input
+                    id="cfg-apk-url"
+                    type="url"
+                    required
+                    placeholder="https://github.com/username/emi-locker/releases/latest/download/app-release.apk"
+                    class="w-full h-11 px-3.5 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-xs sm:text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                  />
+                </div>
+
+                <!-- QR Provisioning Defaults -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label for="cfg-package-name" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                      DPC Package Name
+                    </label>
+                    <input
+                      id="cfg-package-name"
+                      type="text"
+                      required
+                      placeholder="com.emilocker.dpc"
+                      class="w-full h-11 px-3.5 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-xs sm:text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                    />
+                  </div>
+
+                  <div>
+                    <label for="cfg-admin-component" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                      Device Admin Receiver Component
+                    </label>
+                    <input
+                      id="cfg-admin-component"
+                      type="text"
+                      required
+                      placeholder="com.emilocker.dpc/.DeviceAdminReceiver"
+                      class="w-full h-11 px-3.5 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-xs sm:text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label for="cfg-apk-checksum" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                    APK Signature / Package Checksum (SHA-256 Base64)
+                  </label>
+                  <input
+                    id="cfg-apk-checksum"
+                    type="text"
+                    placeholder="Base64 URL-safe SHA-256 signature checksum"
+                    class="w-full h-11 px-3.5 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-xs sm:text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                  />
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label for="cfg-wifi-ssid" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                      Default Provisioning Wi-Fi SSID (Optional)
+                    </label>
+                    <input
+                      id="cfg-wifi-ssid"
+                      type="text"
+                      placeholder="Shop_Setup_WiFi"
+                      class="w-full h-11 px-3.5 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                    />
+                  </div>
+
+                  <div>
+                    <label for="cfg-wifi-password" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                      Default Provisioning Wi-Fi Password
+                    </label>
+                    <input
+                      id="cfg-wifi-password"
+                      type="text"
+                      placeholder="Optional Wi-Fi password"
+                      class="w-full h-11 px-3.5 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                    />
+                  </div>
+                </div>
+
+                <!-- Provisioning Boolean Switches -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40">
+                    <div>
+                      <p class="text-xs font-semibold text-slate-900 dark:text-white">Leave System Apps Enabled</p>
+                      <p class="text-[11px] text-slate-500 dark:text-slate-400">Keep dialer, camera & Play Services</p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      id="cfg-leave-system-apps-toggle"
+                      aria-checked="true"
+                      class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 bg-emerald-500"
+                    >
+                      <span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ease-in-out translate-x-5"></span>
+                    </button>
+                  </div>
+
+                  <div class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40">
+                    <div>
+                      <p class="text-xs font-semibold text-slate-900 dark:text-white">Skip Encryption</p>
+                      <p class="text-[11px] text-slate-500 dark:text-slate-400">Faster Android Enterprise setup</p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      id="cfg-skip-encryption-toggle"
+                      aria-checked="false"
+                      class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 bg-slate-300 dark:bg-slate-700"
+                    >
+                      <span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ease-in-out translate-x-0"></span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="pt-2 flex items-center justify-end gap-3">
+                  <button
+                    type="submit"
+                    id="save-settings-btn"
+                    class="h-11 px-6 rounded-xl bg-gradient-to-r from-emerald-500 to-indigo-600 hover:from-emerald-400 hover:to-indigo-500 text-white text-sm font-semibold shadow-lg shadow-emerald-500/20 flex items-center gap-2 transition-all active:scale-[0.98]"
+                  >
+                    <i data-lucide="save" class="w-4 h-4"></i>
+                    <span>Save Global Settings</span>
+                  </button>
+                </div>
+              </form>
+
+              <!-- Live QR Provisioning JSON Preview -->
+              <div class="xl:col-span-2 glass-panel rounded-2xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+                <div class="space-y-4">
+                  <div class="flex items-center justify-between gap-3">
+                    <div>
+                      <h3 class="text-sm font-bold text-slate-900 dark:text-white">
+                        Android Enterprise QR Payload
+                      </h3>
+                      <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        Live preview synced with your Android Shopkeeper app
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      id="copy-qr-json-btn"
+                      class="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/60 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                    >
+                      <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                      <span>Copy JSON</span>
+                    </button>
+                  </div>
+
+                  <pre
+                    id="qr-json-preview"
+                    class="p-4 rounded-xl bg-slate-900 dark:bg-slate-950/90 text-emerald-300 text-xs font-mono leading-relaxed overflow-x-auto border border-slate-800 max-h-[420px]"
+                  ></pre>
+                </div>
+
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                  Changes saved here immediately update <code class="font-mono">app_config/qr_provisioning</code> and adjust default token pricing across all billing modals.
+                </p>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <!-- Mobile Bottom Navigation Bar (< lg) -->
+      <nav
+        aria-label="Mobile Navigation"
+        class="lg:hidden fixed bottom-0 inset-x-0 z-30 h-[62px] glass-panel border-b-0 border-l-0 border-r-0 px-2 pb-[env(safe-area-inset-bottom)] flex items-center justify-around"
+      >
+        <button
+          type="button"
+          data-nav="overview"
+          class="mobile-nav-item flex-1 h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors"
+        >
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>Overview</span>
+        </button>
+
+        <button
+          type="button"
+          data-nav="shopkeepers"
+          class="mobile-nav-item flex-1 h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors"
+        >
+          <i data-lucide="store" class="w-4 h-4"></i>
+          <span>Shopkeepers</span>
+        </button>
+
+        <button
+          type="button"
+          id="mobile-add-shopkeeper-btn"
+          class="flex-1 h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 transition-colors"
+        >
+          <i data-lucide="plus-circle" class="w-5 h-5"></i>
+          <span>Add</span>
+        </button>
+
+        <button
+          type="button"
+          data-nav="settings"
+          class="mobile-nav-item flex-1 h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors"
+        >
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+          <span>Settings</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: ADD / EDIT SHOPKEEPER                                        -->
+    <!-- ===================================================================== -->
+    <div
+      id="shopkeeper-modal"
+      class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="shopkeeper-modal-title"
+    >
+      <div class="glass-modal w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto animate-modal-in">
+        <div class="flex items-center justify-between gap-4 pb-4 border-b border-slate-200/70 dark:border-slate-800/80">
+          <div>
+            <h3 id="shopkeeper-modal-title" class="text-base font-bold text-slate-900 dark:text-white">
+              Add Shopkeeper
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Synced to Firestore collection <code class="font-mono">shopkeepers</code>
+            </p>
+          </div>
+          <button
+            type="button"
+            data-close-modal="shopkeeper-modal"
+            aria-label="Close modal"
+            class="h-9 w-9 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          >
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <form id="shopkeeper-form" class="space-y-4 pt-4">
+          <input type="hidden" id="sk-id" />
+
+          <div>
+            <label for="sk-name" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              Shop / Owner Name
+            </label>
+            <input
+              id="sk-name"
+              type="text"
+              required
+              placeholder="e.g. Sharma Mobile World"
+              class="w-full h-11 px-3.5 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+            />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="sk-phone" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Phone Number
+              </label>
+              <input
+                id="sk-phone"
+                type="tel"
+                required
+                placeholder="+91 9876543210"
+                class="w-full h-11 px-3.5 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+              />
+            </div>
+
+            <div>
+              <label for="sk-email" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Email Address
+              </label>
+              <input
+                id="sk-email"
+                type="email"
+                required
+                placeholder="shop@example.com"
+                class="w-full h-11 px-3.5 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+              />
+            </div>
+          </div>
+
+          <!-- Billing Mode Segmented Selector -->
+          <div>
+            <span class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              Billing Mode
+            </span>
+            <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-900/80 border border-slate-200/70 dark:border-slate-800">
+              <button
+                type="button"
+                id="sk-mode-tokens-btn"
+                class="h-10 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
+              >
+                <i data-lucide="coins" class="w-3.5 h-3.5"></i>
+                <span>Token Mode</span>
+              </button>
+              <button
+                type="button"
+                id="sk-mode-monthly-btn"
+                class="h-10 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
+              >
+                <i data-lucide="calendar-check" class="w-3.5 h-3.5"></i>
+                <span>Monthly Unlimited</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 2 Free Trial Tokens Toggle (Visible on Create) -->
+          <div
+            id="trial-tokens-row"
+            class="flex items-center justify-between p-3.5 rounded-xl border border-emerald-500/25 bg-emerald-500/10"
+          >
+            <div class="pr-3">
+              <p class="text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                2 Free Trial Tokens
+              </p>
+              <p class="text-[11px] text-emerald-700/80 dark:text-emerald-300/75">
+                Start this new shopkeeper with 2 complimentary device lock tokens
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              id="sk-trial-toggle"
+              aria-checked="true"
+              class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 bg-emerald-500"
+            >
+              <span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ease-in-out translate-x-5"></span>
+            </button>
+          </div>
+
+          <!-- Token Balance & Monthly Expiry & Devices Locked -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div id="sk-tokens-field">
+              <label for="sk-tokens" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Tokens Balance
+              </label>
+              <input
+                id="sk-tokens"
+                type="number"
+                min="0"
+                step="1"
+                value="2"
+                class="w-full h-11 px-3.5 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-sm font-mono tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+              />
+            </div>
+
+            <div id="sk-expiry-field">
+              <label for="sk-monthly-expiry" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Monthly Expiry
+              </label>
+              <input
+                id="sk-monthly-expiry"
+                type="date"
+                class="w-full h-11 px-3 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+              />
+            </div>
+
+            <div>
+              <label for="sk-devices-locked" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Devices Locked
+              </label>
+              <input
+                id="sk-devices-locked"
+                type="number"
+                min="0"
+                step="1"
+                value="0"
+                class="w-full h-11 px-3.5 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-sm font-mono tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+              />
+            </div>
+          </div>
+
+          <!-- Account Status -->
+          <div>
+            <span class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              Account Status
+            </span>
+            <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-900/80 border border-slate-200/70 dark:border-slate-800">
+              <button
+                type="button"
+                id="sk-status-active-btn"
+                class="h-10 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
+              >
+                <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                <span>Active</span>
+              </button>
+              <button
+                type="button"
+                id="sk-status-blocked-btn"
+                class="h-10 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
+              >
+                <i data-lucide="ban" class="w-3.5 h-3.5"></i>
+                <span>Blocked</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Footer Buttons -->
+          <div class="pt-3 border-t border-slate-200/70 dark:border-slate-800/80 flex items-center justify-between gap-3">
+            <div id="sk-delete-wrapper" class="hidden">
+              <button
+                type="button"
+                id="sk-delete-btn"
+                class="h-10 px-3.5 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+              >
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                <span id="sk-delete-label">Delete</span>
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2.5 ml-auto">
+              <button
+                type="button"
+                data-close-modal="shopkeeper-modal"
+                class="h-10 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                id="sk-save-btn"
+                class="h-10 px-5 rounded-xl bg-gradient-to-r from-emerald-500 to-indigo-600 hover:from-emerald-400 hover:to-indigo-500 text-white text-xs sm:text-sm font-semibold shadow-md shadow-emerald-500/20 flex items-center gap-2 transition-all"
+              >
+                <i data-lucide="check" class="w-4 h-4"></i>
+                <span id="sk-save-label">Save Shopkeeper</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: FLEXIBLE BILLING CONTROLS (TOKEN TOP-UP & MONTHLY EXPIRY)    -->
+    <!-- ===================================================================== -->
+    <div
+      id="billing-modal"
+      class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="billing-modal-title"
+    >
+      <div class="glass-modal w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 max-h-[92vh] overflow-y-auto animate-modal-in">
+        <div class="flex items-center justify-between gap-4 pb-4 border-b border-slate-200/70 dark:border-slate-800/80">
+          <div class="min-w-0">
+            <h3 id="billing-modal-title" class="text-base font-bold text-slate-900 dark:text-white truncate">
+              Billing Controls
+            </h3>
+            <p id="billing-modal-subtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+              Adjust token balance or unlimited monthly plan
+            </p>
+          </div>
+          <button
+            type="button"
+            data-close-modal="billing-modal"
+            aria-label="Close modal"
+            class="h-9 w-9 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          >
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="pt-4 space-y-5">
+          <!-- Mode Switcher -->
+          <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-900/80 border border-slate-200/70 dark:border-slate-800">
+            <button
+              type="button"
+              id="bill-tab-tokens"
+              class="h-10 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
+            >
+              <i data-lucide="coins" class="w-3.5 h-3.5"></i>
+              <span>Token Mode</span>
+            </button>
+            <button
+              type="button"
+              id="bill-tab-monthly"
+              class="h-10 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
+            >
+              <i data-lucide="calendar-check" class="w-3.5 h-3.5"></i>
+              <span>Monthly Mode</span>
+            </button>
+          </div>
+
+          <!-- TOKEN MODE PANEL -->
+          <div id="bill-panel-tokens" class="space-y-4">
+            <div class="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 flex items-center justify-between">
+              <div>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Current Token Balance</p>
+                <p id="bill-current-tokens" class="text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-white mt-0.5">
+                  0
+                </p>
+              </div>
+              <div class="text-right">
+                <p class="text-xs text-slate-500 dark:text-slate-400">New Balance</p>
+                <p id="bill-preview-tokens" class="text-2xl font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400 mt-0.5">
+                  0
+                </p>
+              </div>
+            </div>
+
+            <!-- Quick Delta Buttons -->
+            <div>
+              <span class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
+                Quick Top-Up / Adjust
+              </span>
+              <div class="grid grid-cols-5 gap-2">
+                <button type="button" data-token-delta="-1" class="h-10 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-mono text-xs font-bold transition-colors">-1</button>
+                <button type="button" data-token-delta="1" class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/60 hover:bg-emerald-500/15 hover:border-emerald-500/30 hover:text-emerald-600 dark:hover:text-emerald-400 font-mono text-xs font-bold transition-colors">+1</button>
+                <button type="button" data-token-delta="5" class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/60 hover:bg-emerald-500/15 hover:border-emerald-500/30 hover:text-emerald-600 dark:hover:text-emerald-400 font-mono text-xs font-bold transition-colors">+5</button>
+                <button type="button" data-token-delta="10" class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/60 hover:bg-emerald-500/15 hover:border-emerald-500/30 hover:text-emerald-600 dark:hover:text-emerald-400 font-mono text-xs font-bold transition-colors">+10</button>
+                <button type="button" data-token-delta="25" class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/60 hover:bg-emerald-500/15 hover:border-emerald-500/30 hover:text-emerald-600 dark:hover:text-emerald-400 font-mono text-xs font-bold transition-colors">+25</button>
+              </div>
+            </div>
+
+            <!-- Custom Delta & Rate -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label for="bill-token-delta" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Custom Tokens (+/-)
+                </label>
+                <input
+                  id="bill-token-delta"
+                  type="number"
+                  step="1"
+                  value="5"
+                  class="w-full h-11 px-3.5 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-sm font-mono tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                />
+              </div>
+
+              <div>
+                <label for="bill-token-rate" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                  Rate / Device (Rs.)
+                </label>
+                <div class="relative">
+                  <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-400">₹</span>
+                  <input
+                    id="bill-token-rate"
+                    type="number"
+                    min="0"
+                    step="1"
+                    value="250"
+                    class="w-full h-11 pl-8 pr-3.5 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-sm font-mono tabular-nums text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                  />
+                </div>
+                <div class="flex items-center gap-1.5 mt-1.5">
+                  <button type="button" data-bill-rate="250" class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-mono hover:text-emerald-500">₹250</button>
+                  <button type="button" data-bill-rate="275" class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-mono hover:text-emerald-500">₹275</button>
+                  <button type="button" data-bill-rate="300" class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-mono hover:text-emerald-500">₹300</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Billing Summary -->
+            <div class="p-3.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-between text-xs">
+              <span class="font-medium text-indigo-800 dark:text-indigo-200" id="bill-calc-breakdown">
+                5 tokens × ₹250
+              </span>
+              <span class="text-base font-bold font-mono tabular-nums text-indigo-700 dark:text-indigo-300" id="bill-calc-total">
+                ₹1,250
+              </span>
+            </div>
+          </div>
+
+          <!-- MONTHLY MODE PANEL -->
+          <div id="bill-panel-monthly" class="hidden space-y-4">
+            <div class="p-4 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 flex items-center justify-between">
+              <div>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Current Expiry</p>
+                <p id="bill-current-expiry" class="text-sm font-bold font-mono tabular-nums text-slate-900 dark:text-white mt-0.5">
+                  Not set
+                </p>
+              </div>
+              <div class="text-right">
+                <p class="text-xs text-slate-500 dark:text-slate-400">Plan Status</p>
+                <p id="bill-expiry-status" class="text-sm font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">
+                  Unlimited Devices
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <span class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
+                Quick Extend Expiry
+              </span>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <button type="button" data-extend-days="30" class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/60 hover:bg-indigo-500/15 hover:border-indigo-500/30 hover:text-indigo-600 dark:hover:text-indigo-400 text-xs font-semibold transition-colors">+1 Month</button>
+                <button type="button" data-extend-days="90" class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/60 hover:bg-indigo-500/15 hover:border-indigo-500/30 hover:text-indigo-600 dark:hover:text-indigo-400 text-xs font-semibold transition-colors">+3 Months</button>
+                <button type="button" data-extend-days="180" class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/60 hover:bg-indigo-500/15 hover:border-indigo-500/30 hover:text-indigo-600 dark:hover:text-indigo-400 text-xs font-semibold transition-colors">+6 Months</button>
+                <button type="button" data-extend-days="365" class="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/60 hover:bg-indigo-500/15 hover:border-indigo-500/30 hover:text-indigo-600 dark:hover:text-indigo-400 text-xs font-semibold transition-colors">+1 Year</button>
+              </div>
+            </div>
+
+            <div>
+              <label for="bill-expiry-date" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                Set Exact Monthly Expiry Date
+              </label>
+              <input
+                id="bill-expiry-date"
+                type="date"
+                class="w-full h-11 px-3.5 rounded-xl bg-white/80 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-700/80 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+              />
+            </div>
+          </div>
+
+          <!-- Modal Actions -->
+          <div class="pt-3 border-t border-slate-200/70 dark:border-slate-800/80 flex items-center justify-end gap-2.5">
+            <button
+              type="button"
+              data-close-modal="billing-modal"
+              class="h-10 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              id="bill-confirm-btn"
+              class="h-10 px-5 rounded-xl bg-gradient-to-r from-emerald-500 to-indigo-600 hover:from-emerald-400 hover:to-indigo-500 text-white text-xs sm:text-sm font-semibold shadow-md shadow-emerald-500/20 flex items-center gap-2 transition-all"
+            >
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+              <span>Apply & Sync to Firestore</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: QUICK FIREBASE CONFIG CONNECTOR (WHEN PLACEHOLDER DETECTED)  -->
+    <!-- ===================================================================== -->
+    <div
+      id="config-modal"
+      class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="config-modal-title"
+    >
+      <div class="glass-modal w-full max-w-lg rounded-2xl p-6 animate-modal-in space-y-4">
+        <div class="flex items-center justify-between gap-4 pb-3 border-b border-slate-200/70 dark:border-slate-800/80">
+          <div>
+            <h3 id="config-modal-title" class="text-base font-bold text-slate-900 dark:text-white">
+              Connect Firebase Project
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Paste your Firebase Web App <code class="font-mono">firebaseConfig</code> JSON object
+            </p>
+          </div>
+          <button
+            type="button"
+            data-close-modal="config-modal"
+            aria-label="Close modal"
+            class="h-9 w-9 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white"
+          >
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <textarea
+          id="config-json-input"
+          rows="8"
+          placeholder='{
+  "apiKey": "AIzaSy...",
+  "authDomain": "your-app.firebaseapp.com",
+  "projectId": "your-app",
+  "storageBucket": "your-app.appspot.com",
+  "messagingSenderId": "1234567890",
+  "appId": "1:1234567890:web:abc123"
+}'
+          class="w-full p-3.5 rounded-xl bg-white/80 dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700 text-xs font-mono text-slate-900 dark:text-emerald-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+        ></textarea>
+
+        <div class="flex items-center justify-between gap-3">
+          <button
+            type="button"
+            id="clear-saved-config-btn"
+            class="h-10 px-3 rounded-xl text-xs font-medium text-rose-500 hover:bg-rose-500/10 transition-colors"
+          >
+            Clear Saved
+          </button>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              data-close-modal="config-modal"
+              class="h-10 px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              id="save-runtime-config-btn"
+              class="h-10 px-5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-semibold transition-colors"
+            >
+              Connect & Reload
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- APPLICATION SCRIPT: FIREBASE MODULAR SDK (CDN) + DASHBOARD ENGINE     -->
+    <!-- ===================================================================== -->
+    <script type="module">
+      import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
+      import {
+        getAuth,
+        onAuthStateChanged,
+        signInWithEmailAndPassword,
+        signOut,
+        setPersistence,
+        browserLocalPersistence,
+        browserSessionPersistence,
+      } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
+      import {
+        getFirestore,
+        collection,
+        doc,
+        getDoc,
+        setDoc,
+        addDoc,
+        updateDoc,
+        deleteDoc,
+        onSnapshot,
+        query,
+        limit,
+        increment,
+      } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
+
+      // =========================================================================
+      // FIREBASE CONFIGURATION PLACEHOLDER
+      // Replace these values with your Android App's Firebase Web SDK config
+      // from Firebase Console -> Project Settings -> General -> Your apps.
+      // =========================================================================
+      const FIREBASE_CONFIG = {
+        apiKey: 'YOUR_API_KEY',
+        authDomain: 'YOUR_PROJECT_ID.firebaseapp.com',
+        projectId: 'YOUR_PROJECT_ID',
+        storageBucket: 'YOUR_PROJECT_ID.appspot.com',
+        messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
+        appId: 'YOUR_APP_ID',
+      };
+      // =========================================================================
+
+      const DEFAULT_GLOBAL_CONFIG = {
+        defaultTokenPrice: 250,
+        apkDownloadUrl: 'https://github.com/your-org/emi-locker-dpc/releases/latest/download/app-release.apk',
+        packageName: 'com.emilocker.dpc',
+        adminComponent: 'com.emilocker.dpc/.DeviceAdminReceiver',
+        apkChecksum: '',
+        wifiSsid: '',
+        wifiPassword: '',
+        leaveAllSystemAppsEnabled: true,
+        skipEncryption: false,
+        supportPhone: '+91 98765 43210',
+      };
+
+      const DEMO_SEED_SHOPKEEPERS = [
+        {
+          id: 'demo_sk_1',
+          name: 'Apex Mobile & Telecom',
+          phone: '+91 98201 44510',
+          email: 'apex.telecom@shopmail.in',
+          status: 'active',
+          billingMode: 'tokens',
+          tokens: 18,
+          monthlyExpiry: '2027-01-30',
+          totalDevicesLocked: 42,
+          createdAt: '2026-10-14T09:20:00.000Z',
+        },
+        {
+          id: 'demo_sk_2',
+          name: 'Metro Electronics Hub',
+          phone: '+91 98112 77832',
+          email: 'billing@metrohub.in',
+          status: 'active',
+          billingMode: 'monthly',
+          tokens: 0,
+          monthlyExpiry: new Date(Date.now() + 19 * 86400000).toISOString().slice(0, 10),
+          totalDevicesLocked: 116,
+          createdAt: '2026-09-02T14:15:00.000Z',
+        },
+        {
+          id: 'demo_sk_3',
+          name: 'Surya Digital Mart',
+          phone: '+91 97654 20911',
+          email: 'suryamart@gmail.com',
+          status: 'active',
+          billingMode: 'tokens',
+          tokens: 2,
+          monthlyExpiry: '2026-12-31',
+          totalDevicesLocked: 9,
+          createdAt: '2026-12-08T11:05:00.000Z',
+        },
+        {
+          id: 'demo_sk_4',
+          name: 'Kisan Smart Phones',
+          phone: '+91 94220 66104',
+          email: 'kisan.mobiles@yahoo.com',
+          status: 'blocked',
+          billingMode: 'tokens',
+          tokens: 0,
+          monthlyExpiry: '2026-11-20',
+          totalDevicesLocked: 27,
+          createdAt: '2026-08-19T16:40:00.000Z',
+        },
+        {
+          id: 'demo_sk_5',
+          name: 'Prime EMI Solutions',
+          phone: '+91 99001 33489',
+          email: 'ops@primeemi.co.in',
+          status: 'active',
+          billingMode: 'monthly',
+          tokens: 5,
+          monthlyExpiry: new Date(Date.now() + 4 * 86400000).toISOString().slice(0, 10),
+          totalDevicesLocked: 84,
+          createdAt: '2026-11-01T08:00:00.000Z',
+        },
+      ];
+
+      // Determine active Firebase configuration (inline placeholder vs runtime override)
+      function resolveFirebaseConfig() {
+        const inlinePlaceholder =
+          !FIREBASE_CONFIG.apiKey ||
+          FIREBASE_CONFIG.apiKey === 'YOUR_API_KEY' ||
+          FIREBASE_CONFIG.projectId === 'YOUR_PROJECT_ID';
+
+        if (!inlinePlaceholder) {
+          return { config: FIREBASE_CONFIG, isPlaceholder: false };
+        }
+
+        try {
+          const overrideRaw = localStorage.getItem('superadmin_firebase_override');
+          if (overrideRaw) {
+            const parsed = JSON.parse(overrideRaw);
+            if (parsed && parsed.apiKey && parsed.projectId) {
+              return { config: parsed, isPlaceholder: false, isOverride: true };
+            }
+          }
+        } catch (err) {
+          console.warn('Invalid saved Firebase override ignored.');
+        }
+
+        return { config: FIREBASE_CONFIG, isPlaceholder: true };
+      }
+
+      const resolved = resolveFirebaseConfig();
+      let app = null;
+      let auth = null;
+      let db = null;
+
+      if (!resolved.isPlaceholder) {
+        try {
+          app = initializeApp(resolved.config);
+          auth = getAuth(app);
+          db = getFirestore(app);
+        } catch (err) {
+          console.error('Firebase initialization error:', err);
+        }
+      }
+
+      // Application State
+      const state = {
+        user: null,
+        isDemoMode: false,
+        activeView: 'overview',
+        loading: true,
+        shopkeepers: [],
+        globalConfig: { ...DEFAULT_GLOBAL_CONFIG },
+        filters: {
+          search: '',
+          status: 'all',
+          billing: 'all',
+          sort: 'newest',
+        },
+        formState: {
+          billingMode: 'tokens',
+          status: 'active',
+          trialTokens: true,
+          deleteConfirmArmed: false,
+        },
+        billingModal: {
+          shopkeeperId: null,
+          mode: 'tokens',
+          delta: 5,
+          rate: 250,
+        },
+        unsubscribeShopkeepers: null,
+      };
+
+      // DOM Helpers
+      const $ = (id) => document.getElementById(id);
+      const escapeHtml = (value) =>
+        String(value ?? '')
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;')
+          .replaceAll("'", '&#39;');
+
+      function refreshIcons() {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }
+
+      function formatCurrency(amount) {
+        const num = Number(amount) || 0;
+        return '₹' + num.toLocaleString('en-IN');
+      }
+
+      function parseDateValue(val) {
+        if (!val) return null;
+        if (typeof val === 'object' && typeof val.toDate === 'function') {
+          return val.toDate();
+        }
+        const d = new Date(val);
+        return Number.isNaN(d.getTime()) ? null : d;
+      }
+
+      function toIsoDateInput(val) {
+        const d = parseDateValue(val);
+        if (!d) return new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+        return d.toISOString().slice(0, 10);
+      }
+
+      function formatShortDate(val) {
+        const d = parseDateValue(val);
+        if (!d) return 'Not set';
+        return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+      }
+
+      function getDaysUntil(val) {
+        const d = parseDateValue(val);
+        if (!d) return -999;
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const target = new Date(d);
+        target.setHours(0, 0, 0, 0);
+        return Math.ceil((target.getTime() - today.getTime()) / 86400000);
+      }
+
+      function normalizeShopkeeper(id, raw) {
+        return {
+          id,
+          name: String(raw?.name || 'Unnamed Shop'),
+          phone: String(raw?.phone || ''),
+          email: String(raw?.email || ''),
+          status: raw?.status === 'blocked' ? 'blocked' : 'active',
+          billingMode: raw?.billingMode === 'monthly' ? 'monthly' : 'tokens',
+          tokens: Number.isFinite(Number(raw?.tokens)) ? Number(raw.tokens) : 0,
+          monthlyExpiry: raw?.monthlyExpiry ? toIsoDateInput(raw.monthlyExpiry) : toIsoDateInput(new Date(Date.now() + 30 * 86400000)),
+          totalDevicesLocked: Number.isFinite(Number(raw?.totalDevicesLocked)) ? Number(raw.totalDevicesLocked) : 0,
+          createdAt: parseDateValue(raw?.createdAt)?.toISOString() || new Date().toISOString(),
+        };
+      }
+
+      // Toast Notification System
+      function showToast(message, type = 'success') {
+        const container = $('toast-container');
+        const palette = {
+          success: {
+            border: 'border-emerald-500/35',
+            icon: 'check-circle-2',
+            iconColor: 'text-emerald-500',
+          },
+          error: {
+            border: 'border-rose-500/35',
+            icon: 'alert-circle',
+            iconColor: 'text-rose-500',
+          },
+          info: {
+            border: 'border-indigo-500/35',
+            icon: 'info',
+            iconColor: 'text-indigo-500',
+          },
+          warning: {
+            border: 'border-amber-500/35',
+            icon: 'alert-triangle',
+            iconColor: 'text-amber-500',
+          },
+        }[type] || {
+          border: 'border-emerald-500/35',
+          icon: 'check-circle-2',
+          iconColor: 'text-emerald-500',
+        };
+
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto glass-modal ${palette.border} rounded-xl px-4 py-3 flex items-center gap-3 animate-toast-in`;
+        el.innerHTML = `
+          <i data-lucide="${palette.icon}" class="w-4 h-4 ${palette.iconColor} shrink-0"></i>
+          <p class="text-xs font-medium text-slate-800 dark:text-slate-100 flex-1">${escapeHtml(message)}</p>
+          <button type="button" aria-label="Dismiss" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        `;
+        el.querySelector('button').addEventListener('click', () => el.remove());
+        container.appendChild(el);
+        refreshIcons();
+
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(-6px)';
+          el.style.transition = 'opacity 180ms ease, transform 180ms ease';
+          setTimeout(() => el.remove(), 200);
+        }, 3500);
+      }
+
+      // Theme Toggle
+      function toggleTheme() {
+        const html = document.documentElement;
+        const nextDark = !html.classList.contains('dark');
+        html.classList.toggle('dark', nextDark);
+        try {
+          localStorage.setItem('superadmin_theme', nextDark ? 'dark' : 'light');
+        } catch (e) {}
+      }
+
+      document.querySelectorAll('[data-action="toggle-theme"]').forEach((btn) => {
+        btn.addEventListener('click', toggleTheme);
+      });
+
+      // Modal Helpers
+      function openModal(id) {
+        const modal = $(id);
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        refreshIcons();
+      }
+
+      function closeModal(id) {
+        const modal = $(id);
+        modal.classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+
+      document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+      });
+
+      ['shopkeeper-modal', 'billing-modal', 'config-modal'].forEach((id) => {
+        $(id).addEventListener('click', (e) => {
+          if (e.target === $(id)) closeModal(id);
+        });
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          ['shopkeeper-modal', 'billing-modal', 'config-modal'].forEach((id) => {
+            if (!$(id).classList.contains('hidden')) closeModal(id);
+          });
+        }
+      });
+
+      // Navigation Switching
+      function setActiveView(view) {
+        state.activeView = view;
+        const titles = {
+          overview: 'Dashboard Overview',
+          shopkeepers: 'Shopkeepers Directory',
+          settings: 'Global Settings',
+        };
+        $('header-page-title').textContent = titles[view] || 'Dashboard';
+
+        $('view-overview').classList.toggle('hidden', view !== 'overview');
+        $('view-shopkeepers').classList.toggle('hidden', view === 'settings');
+        $('view-settings').classList.toggle('hidden', view !== 'settings');
+
+        document.querySelectorAll('.nav-item').forEach((btn) => {
+          const active = btn.dataset.nav === view;
+          btn.className = `nav-item w-full h-11 px-3.5 rounded-xl flex items-center justify-between text-sm font-semibold transition-all whitespace-nowrap ${
+            active
+              ? 'bg-gradient-to-r from-emerald-500/15 to-indigo-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25'
+              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white border border-transparent'
+          }`;
+        });
+
+        document.querySelectorAll('.mobile-nav-item').forEach((btn) => {
+          const active = btn.dataset.nav === view;
+          btn.className = `mobile-nav-item flex-1 h-12 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
+            active
+              ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10'
+              : 'text-slate-500 dark:text-slate-400'
+          }`;
+        });
+      }
+
+      document.querySelectorAll('[data-nav]').forEach((btn) => {
+        btn.addEventListener('click', () => setActiveView(btn.dataset.nav));
+      });
+
+      // =========================================================================
+      // DATA LAYER (FIRESTORE + LOCAL SANDBOX FALLBACK WHEN PLACEHOLDER)
+      // =========================================================================
+      function saveDemoShopkeepers() {
+        try {
+          localStorage.setItem('superadmin_demo_shopkeepers', JSON.stringify(state.shopkeepers));
+        } catch (e) {}
+      }
+
+      function saveDemoConfig() {
+        try {
+          localStorage.setItem('superadmin_demo_config', JSON.stringify(state.globalConfig));
+        } catch (e) {}
+      }
+
+      function startDemoMode() {
+        state.isDemoMode = true;
+        state.user = { email: 'superadmin@demo.local' };
+        $('demo-mode-exit-btn').classList.remove('hidden');
+        $('demo-mode-exit-btn').classList.add('flex');
+        $('login-screen').classList.add('hidden');
+        $('app-shell').classList.remove('hidden');
+        $('admin-email-display').textContent = 'Local Sandbox Mode';
+        $('admin-avatar-initials').textContent = 'SB';
+
+        try {
+          const savedSk = localStorage.getItem('superadmin_demo_shopkeepers');
+          state.shopkeepers = savedSk ? JSON.parse(savedSk) : structuredClone(DEMO_SEED_SHOPKEEPERS);
+          const savedCfg = localStorage.getItem('superadmin_demo_config');
+          if (savedCfg) state.globalConfig = { ...DEFAULT_GLOBAL_CONFIG, ...JSON.parse(savedCfg) };
+        } catch (e) {
+          state.shopkeepers = structuredClone(DEMO_SEED_SHOPKEEPERS);
+        }
+
+        state.loading = false;
+        setActiveView('overview');
+        populateSettingsForm();
+        renderAll();
+        showToast('Opened Local Sandbox Preview', 'info');
+      }
+
+      function subscribeFirestoreData() {
+        if (!db) return;
+        state.loading = true;
+        renderAll();
+
+        // Load Global Config from app_config/qr_provisioning
+        getDoc(doc(db, 'app_config', 'qr_provisioning'))
+          .then((snap) => {
+            if (snap.exists()) {
+              state.globalConfig = { ...DEFAULT_GLOBAL_CONFIG, ...snap.data() };
+            }
+            populateSettingsForm();
+            renderOverviewMeta();
+          })
+          .catch((err) => {
+            console.warn('Could not read app_config/qr_provisioning:', err);
+          });
+
+        // Subscribe to shopkeepers collection
+        if (state.unsubscribeShopkeepers) state.unsubscribeShopkeepers();
+        const q = query(collection(db, 'shopkeepers'), limit(250));
+        state.unsubscribeShopkeepers = onSnapshot(
+          q,
+          (snapshot) => {
+            state.shopkeepers = snapshot.docs.map((d) => normalizeShopkeeper(d.id, d.data()));
+            state.loading = false;
+            renderAll();
+          },
+          (err) => {
+            state.loading = false;
+            renderAll();
+            console.error('Firestore shopkeepers listener error:', err);
+            showToast(`Firestore sync error: ${err.message}`, 'error');
+          }
+        );
+      }
+
+      // CRUD Operations
+      async function createShopkeeper(payload) {
+        if (state.isDemoMode) {
+          const item = normalizeShopkeeper('sk_' + Date.now(), {
+            ...payload,
+            createdAt: new Date().toISOString(),
+          });
+          state.shopkeepers.unshift(item);
+          saveDemoShopkeepers();
+          renderAll();
+          return;
+        }
+        await addDoc(collection(db, 'shopkeepers'), {
+          ...payload,
+          createdAt: new Date().toISOString(),
+        });
+      }
+
+      async function updateShopkeeper(id, updates) {
+        if (state.isDemoMode) {
+          state.shopkeepers = state.shopkeepers.map((sk) =>
+            sk.id === id ? normalizeShopkeeper(id, { ...sk, ...updates }) : sk
+          );
+          saveDemoShopkeepers();
+          renderAll();
+          return;
+        }
+        await updateDoc(doc(db, 'shopkeepers', id), updates);
+      }
+
+      async function adjustTokensAtomic(id, delta) {
+        const target = state.shopkeepers.find((s) => s.id === id);
+        if (!target) return;
+        const safeDelta = Number(delta);
+        if (target.tokens + safeDelta < 0) {
+          showToast('Token balance cannot drop below 0.', 'warning');
+          return;
+        }
+        if (state.isDemoMode) {
+          target.tokens = Math.max(0, target.tokens + safeDelta);
+          saveDemoShopkeepers();
+          renderAll();
+          showToast(
+            `${safeDelta >= 0 ? '+' : ''}${safeDelta} tokens updated for ${target.name}`,
+            'success'
+          );
+          return;
+        }
+        await updateDoc(doc(db, 'shopkeepers', id), {
+          tokens: increment(safeDelta),
+        });
+        showToast(
+          `${safeDelta >= 0 ? '+' : ''}${safeDelta} tokens synced for ${target.name}`,
+          'success'
+        );
+      }
+
+      async function removeShopkeeper(id) {
+        if (state.isDemoMode) {
+          state.shopkeepers = state.shopkeepers.filter((sk) => sk.id !== id);
+          saveDemoShopkeepers();
+          renderAll();
+          return;
+        }
+        await deleteDoc(doc(db, 'shopkeepers', id));
+      }
+
+      async function saveGlobalConfig(newCfg) {
+        const payload = {
+          ...newCfg,
+          updatedAt: new Date().toISOString(),
+        };
+        if (state.isDemoMode) {
+          state.globalConfig = payload;
+          saveDemoConfig();
+          renderOverviewMeta();
+          updateQrJsonPreview();
+          return;
+        }
+        await setDoc(doc(db, 'app_config', 'qr_provisioning'), payload, { merge: true });
+        state.globalConfig = payload;
+        renderOverviewMeta();
+        updateQrJsonPreview();
+      }
+
+      // =========================================================================
+      // RENDERING: KPIs, ATTENTION LIST, PC TABLE, MOBILE CARDS
+      // =========================================================================
+      function renderAll() {
+        renderKpis();
+        renderOverviewMeta();
+        renderAttentionList();
+        renderShopkeepers();
+        updateFilterButtonsUI();
+        refreshIcons();
+      }
+
+      function renderKpis() {
+        const grid = $('kpi-grid');
+        if (state.loading) {
+          grid.innerHTML = Array.from({ length: 4 })
+            .map(
+              () => `
+            <div class="glass-panel rounded-2xl p-5 space-y-3">
+              <div class="h-3.5 w-28 rounded skeleton-shimmer"></div>
+              <div class="h-8 w-20 rounded skeleton-shimmer"></div>
+              <div class="h-3 w-36 rounded skeleton-shimmer"></div>
+            </div>
+          `
+            )
+            .join('');
+          return;
+        }
+
+        const total = state.shopkeepers.length;
+        const activeCount = state.shopkeepers.filter((s) => s.status === 'active').length;
+        const blockedCount = total - activeCount;
+        const lockedDevices = state.shopkeepers.reduce(
+          (acc, s) => acc + (s.status === 'active' ? s.totalDevicesLocked : 0),
+          0
+        );
+        const totalLockedAll = state.shopkeepers.reduce((acc, s) => acc + s.totalDevicesLocked, 0);
+        const totalTokens = state.shopkeepers.reduce((acc, s) => acc + (s.tokens || 0), 0);
+        const activeMonthly = state.shopkeepers.filter(
+          (s) => s.status === 'active' && s.billingMode === 'monthly' && getDaysUntil(s.monthlyExpiry) >= 0
+        ).length;
+        const expiringSoon = state.shopkeepers.filter(
+          (s) => s.billingMode === 'monthly' && getDaysUntil(s.monthlyExpiry) >= 0 && getDaysUntil(s.monthlyExpiry) <= 7
+        ).length;
+
+        $('sidebar-shopkeeper-count').textContent = String(total);
+
+        const cards = [
+          {
+            label: 'Total Shopkeepers',
+            value: total.toLocaleString('en-IN'),
+            meta: `${activeCount} active · ${blockedCount} blocked`,
+            icon: 'store',
+            accent: 'text-indigo-600 dark:text-indigo-400 bg-indigo-500/12',
+          },
+          {
+            label: 'Active Locked Devices',
+            value: lockedDevices.toLocaleString('en-IN'),
+            meta: `${totalLockedAll.toLocaleString('en-IN')} lifetime total locks`,
+            icon: 'smartphone',
+            accent: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/12',
+          },
+          {
+            label: 'Total Tokens Issued',
+            value: totalTokens.toLocaleString('en-IN'),
+            meta: `${formatCurrency(totalTokens * (state.globalConfig.defaultTokenPrice || 250))} est. credit`,
+            icon: 'coins',
+            accent: 'text-amber-600 dark:text-amber-400 bg-amber-500/12',
+          },
+          {
+            label: 'Active Monthly Plans',
+            value: activeMonthly.toLocaleString('en-IN'),
+            meta: expiringSoon > 0 ? `${expiringSoon} expiring within 7 days` : 'Unlimited device billing',
+            icon: 'calendar-check',
+            accent: 'text-sky-600 dark:text-sky-400 bg-sky-500/12',
+          },
+        ];
+
+        grid.innerHTML = cards
+          .map(
+            (card, i) => `
+          <div class="glass-panel rounded-2xl p-5 animate-fade-up stagger-${i + 1}">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">${card.label}</p>
+                <p class="text-2xl sm:text-3xl font-bold font-mono tabular-nums text-slate-900 dark:text-white mt-2">
+                  ${card.value}
+                </p>
+              </div>
+              <div class="w-10 h-10 rounded-xl ${card.accent} flex items-center justify-center shrink-0">
+                <i data-lucide="${card.icon}" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-3 tabular-nums">
+              ${card.meta}
+            </p>
+          </div>
+        `
+          )
+          .join('');
+      }
+
+      function renderOverviewMeta() {
+        $('overview-token-price').textContent = formatCurrency(state.globalConfig.defaultTokenPrice || 250);
+        $('overview-apk-url').textContent = state.globalConfig.apkDownloadUrl || 'Not configured';
+        $('overview-pkg-name').textContent = state.globalConfig.packageName || 'com.emilocker.dpc';
+      }
+
+      function renderAttentionList() {
+        const container = $('attention-list');
+        if (state.loading) {
+          container.innerHTML = Array.from({ length: 3 })
+            .map(() => `<div class="py-3"><div class="h-4 w-2/3 rounded skeleton-shimmer"></div></div>`)
+            .join('');
+          return;
+        }
+
+        const flagged = state.shopkeepers.filter((s) => {
+          if (s.status === 'blocked') return false;
+          if (s.billingMode === 'tokens' && s.tokens <= 3) return true;
+          if (s.billingMode === 'monthly' && getDaysUntil(s.monthlyExpiry) <= 7) return true;
+          return false;
+        });
+
+        if (flagged.length === 0) {
+          container.innerHTML = `
+            <div class="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+              All active shopkeepers have healthy token balances and valid monthly plans.
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = flagged
+          .slice(0, 4)
+          .map((s) => {
+            const isMonthly = s.billingMode === 'monthly';
+            const days = getDaysUntil(s.monthlyExpiry);
+            const issueText = isMonthly
+              ? days < 0
+                ? `Expired ${Math.abs(days)}d ago`
+                : `Expires in ${days}d (${formatShortDate(s.monthlyExpiry)})`
+              : `${s.tokens} token${s.tokens === 1 ? '' : 's'} remaining`;
+
+            return `
+            <div class="py-3 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-slate-900 dark:text-white truncate">${escapeHtml(s.name)}</p>
+                <p class="text-xs text-amber-600 dark:text-amber-400 mt-0.5 tabular-nums">
+                  ${escapeHtml(issueText)} · ${escapeHtml(s.phone)}
+                </p>
+              </div>
+              <button
+                type="button"
+                data-open-billing="${escapeHtml(s.id)}"
+                class="h-9 px-3 rounded-xl bg-indigo-500/12 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+              >
+                ${isMonthly ? 'Extend' : 'Top Up'}
+              </button>
+            </div>
+          `;
+          })
+          .join('');
+      }
+
+      function getFilteredShopkeepers() {
+        const search = state.filters.search.trim().toLowerCase();
+        const filtered = state.shopkeepers.filter((s) => {
+          if (state.filters.status !== 'all' && s.status !== state.filters.status) return false;
+          if (state.filters.billing !== 'all' && s.billingMode !== state.filters.billing) return false;
+          if (search) {
+            const hay = `${s.name} ${s.phone} ${s.email}`.toLowerCase();
+            if (!hay.includes(search)) return false;
+          }
+          return true;
+        });
+
+        filtered.sort((a, b) => {
+          switch (state.filters.sort) {
+            case 'devices':
+              return b.totalDevicesLocked - a.totalDevicesLocked;
+            case 'tokens-low':
+              return a.tokens - b.tokens;
+            case 'name':
+              return a.name.localeCompare(b.name);
+            case 'newest':
+            default:
+              return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+          }
+        });
+
+        return filtered;
+      }
+
+      function renderStatusBadge(status) {
+        const active = status === 'active';
+        return active
+          ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 status-glow-active whitespace-nowrap">
+               <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+               <span>Active</span>
+             </span>`
+          : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30 status-glow-blocked whitespace-nowrap">
+               <i data-lucide="ban" class="w-3.5 h-3.5"></i>
+               <span>Blocked</span>
+             </span>`;
+      }
+
+      function renderStatusSwitch(sk) {
+        const active = sk.status === 'active';
+        return `
+          <button
+            type="button"
+            role="switch"
+            aria-checked="${active}"
+            aria-label="${active ? 'Block' : 'Unblock'} ${escapeHtml(sk.name)}"
+            data-toggle-status="${escapeHtml(sk.id)}"
+            title="${active ? 'Tap to Block' : 'Tap to Unblock'}"
+            class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+              active ? 'bg-emerald-500' : 'bg-rose-500/80'
+            }"
+          >
+            <span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition duration-200 ease-in-out ${
+              active ? 'translate-x-5' : 'translate-x-0'
+            }"></span>
+          </button>
+        `;
+      }
+
+      function renderPlanCell(sk) {
+        if (sk.billingMode === 'monthly') {
+          const days = getDaysUntil(sk.monthlyExpiry);
+          const expired = days < 0;
+          const soon = !expired && days <= 7;
+          const color = expired
+            ? 'text-rose-600 dark:text-rose-400'
+            : soon
+            ? 'text-amber-600 dark:text-amber-400'
+            : 'text-indigo-600 dark:text-indigo-300';
+
+          return `
+            <div class="space-y-0.5">
+              <div class="flex items-center gap-1.5 text-xs font-semibold ${color}">
+                <i data-lucide="calendar-check" class="w-3.5 h-3.5"></i>
+                <span>Monthly Unlimited</span>
+              </div>
+              <p class="text-xs font-mono tabular-nums text-slate-600 dark:text-slate-400">
+                ${expired ? `Expired ${formatShortDate(sk.monthlyExpiry)}` : `Exp: ${formatShortDate(sk.monthlyExpiry)} (${days}d)`}
+              </p>
+            </div>
+          `;
+        }
+
+        const low = sk.tokens <= 3;
+        return `
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-1.5 text-xs font-semibold ${
+              low ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'
+            }">
+              <i data-lucide="coins" class="w-3.5 h-3.5"></i>
+              <span class="font-mono tabular-nums text-sm font-bold">${sk.tokens}</span>
+              <span>Tokens</span>
+            </div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+              Rate: ${formatCurrency(state.globalConfig.defaultTokenPrice || 250)}/device
+            </p>
+          </div>
+        `;
+      }
+
+      function renderShopkeepers() {
+        const tbody = $('shopkeepers-table-body');
+        const mobileList = $('shopkeepers-mobile-list');
+        const emptyState = $('shopkeepers-empty-state');
+        const clearBtn = $('clear-filters-btn');
+
+        if (state.loading) {
+          tbody.innerHTML = Array.from({ length: 4 })
+            .map(
+              () => `
+            <tr>
+              <td class="py-4 px-4"><div class="h-4 w-40 rounded skeleton-shimmer"></div></td>
+              <td class="py-4 px-4"><div class="h-6 w-20 rounded skeleton-shimmer"></div></td>
+              <td class="py-4 px-4"><div class="h-4 w-28 rounded skeleton-shimmer"></div></td>
+              <td class="py-4 px-4"><div class="h-4 w-12 ml-auto rounded skeleton-shimmer"></div></td>
+              <td class="py-4 px-4"><div class="h-8 w-32 rounded skeleton-shimmer"></div></td>
+              <td class="py-4 px-4"><div class="h-8 w-20 ml-auto rounded skeleton-shimmer"></div></td>
+            </tr>
+          `
+            )
+            .join('');
+
+          mobileList.innerHTML = Array.from({ length: 3 })
+            .map(
+              () => `
+            <div class="glass-panel rounded-2xl p-4 space-y-3">
+              <div class="h-4 w-44 rounded skeleton-shimmer"></div>
+              <div class="h-3 w-32 rounded skeleton-shimmer"></div>
+              <div class="h-10 w-full rounded skeleton-shimmer"></div>
+            </div>
+          `
+            )
+            .join('');
+          emptyState.classList.add('hidden');
+          return;
+        }
+
+        const items = getFilteredShopkeepers();
+        $('results-summary').textContent = `Showing ${items.length} of ${state.shopkeepers.length} shopkeepers`;
+
+        const hasActiveFilters =
+          state.filters.search.trim() !== '' ||
+          state.filters.status !== 'all' ||
+          state.filters.billing !== 'all';
+        clearBtn.classList.toggle('hidden', !hasActiveFilters);
+
+        if (items.length === 0) {
+          tbody.innerHTML = '';
+          mobileList.innerHTML = '';
+          emptyState.classList.remove('hidden');
+          return;
+        }
+
+        emptyState.classList.add('hidden');
+
+        // PC Table Rows
+        tbody.innerHTML = items
+          .map((sk) => {
+            const quickControls =
+              sk.billingMode === 'tokens'
+                ? `<div class="inline-flex items-center gap-1">
+                     <button type="button" data-quick-token="${escapeHtml(sk.id)}" data-delta="5" class="h-8 px-2.5 rounded-lg bg-emerald-500/12 hover:bg-emerald-500/22 text-emerald-700 dark:text-emerald-300 font-mono text-xs font-semibold transition-colors">+5</button>
+                     <button type="button" data-quick-token="${escapeHtml(sk.id)}" data-delta="10" class="h-8 px-2.5 rounded-lg bg-emerald-500/12 hover:bg-emerald-500/22 text-emerald-700 dark:text-emerald-300 font-mono text-xs font-semibold transition-colors">+10</button>
+                     <button type="button" data-quick-token="${escapeHtml(sk.id)}" data-delta="-1" class="h-8 px-2.5 rounded-lg bg-rose-500/12 hover:bg-rose-500/22 text-rose-700 dark:text-rose-300 font-mono text-xs font-semibold transition-colors">-1</button>
+                     <button type="button" data-open-billing="${escapeHtml(sk.id)}" class="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors">Custom</button>
+                   </div>`
+                : `<button type="button" data-open-billing="${escapeHtml(sk.id)}" class="h-8 px-3 rounded-lg bg-indigo-500/12 hover:bg-indigo-500/22 text-indigo-700 dark:text-indigo-300 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
+                     <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i>
+                     <span>Set / Extend Plan</span>
+                   </button>`;
+
+            return `
+            <tr class="hover:bg-slate-100/60 dark:hover:bg-slate-800/35 transition-colors">
+              <td class="py-3.5 px-4">
+                <div class="min-w-0">
+                  <p class="font-semibold text-slate-900 dark:text-white truncate max-w-[240px]">${escapeHtml(sk.name)}</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate max-w-[260px]">
+                    <span class="font-mono">${escapeHtml(sk.phone)}</span> · ${escapeHtml(sk.email)}
+                  </p>
+                </div>
+              </td>
+              <td class="py-3.5 px-4">
+                <div class="flex items-center gap-2.5">
+                  ${renderStatusSwitch(sk)}
+                  ${renderStatusBadge(sk.status)}
+                </div>
+              </td>
+              <td class="py-3.5 px-4">
+                ${renderPlanCell(sk)}
+              </td>
+              <td class="py-3.5 px-4 text-right font-mono tabular-nums font-semibold text-slate-900 dark:text-white">
+                ${sk.totalDevicesLocked.toLocaleString('en-IN')}
+              </td>
+              <td class="py-3.5 px-4">
+                ${quickControls}
+              </td>
+              <td class="py-3.5 px-4 text-right">
+                <div class="inline-flex items-center justify-end gap-1.5">
+                  <button
+                    type="button"
+                    data-open-billing="${escapeHtml(sk.id)}"
+                    aria-label="Manage billing for ${escapeHtml(sk.name)}"
+                    class="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors"
+                  >
+                    Billing
+                  </button>
+                  <button
+                    type="button"
+                    data-edit-shopkeeper="${escapeHtml(sk.id)}"
+                    aria-label="Edit ${escapeHtml(sk.name)}"
+                    class="h-9 w-9 rounded-lg border border-slate-200 dark:border-slate-700/80 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 transition-colors"
+                  >
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+          })
+          .join('');
+
+        // Mobile Stacked Cards
+        mobileList.innerHTML = items
+          .map((sk) => {
+            const quickMobileControls =
+              sk.billingMode === 'tokens'
+                ? `<div class="grid grid-cols-4 gap-2">
+                     <button type="button" data-quick-token="${escapeHtml(sk.id)}" data-delta="5" class="h-11 rounded-xl bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 font-mono text-xs font-bold">+5</button>
+                     <button type="button" data-quick-token="${escapeHtml(sk.id)}" data-delta="10" class="h-11 rounded-xl bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 font-mono text-xs font-bold">+10</button>
+                     <button type="button" data-quick-token="${escapeHtml(sk.id)}" data-delta="-1" class="h-11 rounded-xl bg-rose-500/12 text-rose-700 dark:text-rose-300 font-mono text-xs font-bold">-1</button>
+                     <button type="button" data-open-billing="${escapeHtml(sk.id)}" class="h-11 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200">Billing</button>
+                   </div>`
+                : `<button type="button" data-open-billing="${escapeHtml(sk.id)}" class="w-full h-11 rounded-xl bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 text-xs font-semibold flex items-center justify-center gap-1.5">
+                     <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+                     <span>Set / Extend Monthly Expiry</span>
+                   </button>`;
+
+            return `
+            <div class="glass-panel rounded-2xl p-4 space-y-3.5">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <h3 class="text-sm font-bold text-slate-900 dark:text-white truncate">${escapeHtml(sk.name)}</h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                    <span class="font-mono">${escapeHtml(sk.phone)}</span> · ${escapeHtml(sk.email)}
+                  </p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  ${renderStatusSwitch(sk)}
+                  <button
+                    type="button"
+                    data-edit-shopkeeper="${escapeHtml(sk.id)}"
+                    aria-label="Edit ${escapeHtml(sk.name)}"
+                    class="h-10 w-10 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300"
+                  >
+                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-3 pt-2 border-t border-slate-200/70 dark:border-slate-800/80">
+                ${renderPlanCell(sk)}
+                <div class="text-right space-y-1">
+                  ${renderStatusBadge(sk.status)}
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+                    ${sk.totalDevicesLocked} devices locked
+                  </p>
+                </div>
+              </div>
+
+              ${quickMobileControls}
+            </div>
+          `;
+          })
+          .join('');
+      }
+
+      function updateFilterButtonsUI() {
+        document.querySelectorAll('.status-filter-btn').forEach((btn) => {
+          const active = btn.dataset.filterStatus === state.filters.status;
+          btn.className = `status-filter-btn h-8 px-3 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
+            active
+              ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
+              : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+          }`;
+        });
+
+        document.querySelectorAll('.billing-filter-btn').forEach((btn) => {
+          const active = btn.dataset.filterBilling === state.filters.billing;
+          btn.className = `billing-filter-btn h-8 px-3 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
+            active
+              ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
+              : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+          }`;
+        });
+      }
+
+      // =========================================================================
+      // SHOPKEEPER ADD / EDIT MODAL LOGIC
+      // =========================================================================
+      function syncShopkeeperModalUI() {
+        const isTokens = state.formState.billingMode === 'tokens';
+        const isActive = state.formState.status === 'active';
+        const isEditing = Boolean($('sk-id').value);
+
+        $('sk-mode-tokens-btn').className = `h-10 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
+          isTokens
+            ? 'bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm'
+            : 'text-slate-500 dark:text-slate-400'
+        }`;
+        $('sk-mode-monthly-btn').className = `h-10 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
+          !isTokens
+            ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm'
+            : 'text-slate-500 dark:text-slate-400'
+        }`;
+
+        $('sk-status-active-btn').className = `h-10 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
+          isActive
+            ? 'bg-emerald-500 text-white shadow-sm'
+            : 'text-slate-500 dark:text-slate-400'
+        }`;
+        $('sk-status-blocked-btn').className = `h-10 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
+          !isActive
+            ? 'bg-rose-500 text-white shadow-sm'
+            : 'text-slate-500 dark:text-slate-400'
+        }`;
+
+        $('trial-tokens-row').classList.toggle('hidden', isEditing || !isTokens);
+        $('sk-tokens-field').classList.toggle('opacity-50', !isTokens);
+        $('sk-expiry-field').classList.toggle('opacity-50', isTokens);
+
+        const toggleBtn = $('sk-trial-toggle');
+        toggleBtn.setAttribute('aria-checked', String(state.formState.trialTokens));
+        toggleBtn.classList.toggle('bg-emerald-500', state.formState.trialTokens);
+        toggleBtn.classList.toggle('bg-slate-300', !state.formState.trialTokens);
+        toggleBtn.classList.toggle('dark:bg-slate-700', !state.formState.trialTokens);
+        const knob = toggleBtn.querySelector('span');
+        knob.classList.toggle('translate-x-5', state.formState.trialTokens);
+        knob.classList.toggle('translate-x-0', !state.formState.trialTokens);
+      }
+
+      function openShopkeeperModal(shopkeeperId = null) {
+        state.formState.deleteConfirmArmed = false;
+        $('sk-delete-label').textContent = 'Delete';
+
+        if (shopkeeperId) {
+          const sk = state.shopkeepers.find((s) => s.id === shopkeeperId);
+          if (!sk) return;
+          $('shopkeeper-modal-title').textContent = 'Edit Shopkeeper';
+          $('sk-save-label').textContent = 'Update Shopkeeper';
+          $('sk-id').value = sk.id;
+          $('sk-name').value = sk.name;
+          $('sk-phone').value = sk.phone;
+          $('sk-email').value = sk.email;
+          $('sk-tokens').value = String(sk.tokens);
+          $('sk-monthly-expiry').value = toIsoDateInput(sk.monthlyExpiry);
+          $('sk-devices-locked').value = String(sk.totalDevicesLocked);
+          state.formState.billingMode = sk.billingMode;
+          state.formState.status = sk.status;
+          state.formState.trialTokens = false;
+          $('sk-delete-wrapper').classList.remove('hidden');
+        } else {
+          $('shopkeeper-modal-title').textContent = 'Add New Shopkeeper';
+          $('sk-save-label').textContent = 'Create Shopkeeper';
+          $('sk-id').value = '';
+          $('sk-name').value = '';
+          $('sk-phone').value = '';
+          $('sk-email').value = '';
+          $('sk-tokens').value = '2';
+          $('sk-monthly-expiry').value = toIsoDateInput(new Date(Date.now() + 30 * 86400000));
+          $('sk-devices-locked').value = '0';
+          state.formState.billingMode = 'tokens';
+          state.formState.status = 'active';
+          state.formState.trialTokens = true;
+          $('sk-delete-wrapper').classList.add('hidden');
+        }
+
+        syncShopkeeperModalUI();
+        openModal('shopkeeper-modal');
+      }
+
+      $('sk-mode-tokens-btn').addEventListener('click', () => {
+        state.formState.billingMode = 'tokens';
+        syncShopkeeperModalUI();
+      });
+      $('sk-mode-monthly-btn').addEventListener('click', () => {
+        state.formState.billingMode = 'monthly';
+        syncShopkeeperModalUI();
+      });
+      $('sk-status-active-btn').addEventListener('click', () => {
+        state.formState.status = 'active';
+        syncShopkeeperModalUI();
+      });
+      $('sk-status-blocked-btn').addEventListener('click', () => {
+        state.formState.status = 'blocked';
+        syncShopkeeperModalUI();
+      });
+      $('sk-trial-toggle').addEventListener('click', () => {
+        state.formState.trialTokens = !state.formState.trialTokens;
+        $('sk-tokens').value = state.formState.trialTokens ? '2' : '0';
+        syncShopkeeperModalUI();
+      });
+
+      $('sk-delete-btn').addEventListener('click', async () => {
+        const id = $('sk-id').value;
+        if (!id) return;
+        if (!state.formState.deleteConfirmArmed) {
+          state.formState.deleteConfirmArmed = true;
+          $('sk-delete-label').textContent = 'Confirm Delete?';
+          return;
+        }
+        try {
+          await removeShopkeeper(id);
+          closeModal('shopkeeper-modal');
+          showToast('Shopkeeper deleted from Firestore.', 'info');
+        } catch (err) {
+          showToast(`Delete failed: ${err.message}`, 'error');
+        }
+      });
+
+      $('shopkeeper-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = $('sk-id').value;
+        const payload = {
+          name: $('sk-name').value.trim(),
+          phone: $('sk-phone').value.trim(),
+          email: $('sk-email').value.trim(),
+          status: state.formState.status,
+          billingMode: state.formState.billingMode,
+          tokens: Math.max(0, parseInt($('sk-tokens').value, 10) || 0),
+          monthlyExpiry: $('sk-monthly-expiry').value || toIsoDateInput(new Date(Date.now() + 30 * 86400000)),
+          totalDevicesLocked: Math.max(0, parseInt($('sk-devices-locked').value, 10) || 0),
+        };
+
+        if (!payload.name || !payload.phone || !payload.email) {
+          showToast('Please fill in name, phone, and email.', 'warning');
+          return;
+        }
+
+        const saveBtn = $('sk-save-btn');
+        saveBtn.disabled = true;
+        try {
+          if (id) {
+            await updateShopkeeper(id, payload);
+            showToast(`Updated ${payload.name}`, 'success');
+          } else {
+            await createShopkeeper(payload);
+            showToast(
+              `Added ${payload.name}${payload.billingMode === 'tokens' && payload.tokens === 2 ? ' with 2 Free Trial Tokens' : ''}`,
+              'success'
+            );
+          }
+          closeModal('shopkeeper-modal');
+        } catch (err) {
+          showToast(`Failed to save shopkeeper: ${err.message}`, 'error');
+        } finally {
+          saveBtn.disabled = false;
+        }
+      });
+
+      // =========================================================================
+      // FLEXIBLE BILLING MODAL LOGIC
+      // =========================================================================
+      function syncBillingModalUI() {
+        const sk = state.shopkeepers.find((s) => s.id === state.billingModal.shopkeeperId);
+        if (!sk) return;
+
+        const isTokens = state.billingModal.mode === 'tokens';
+        $('bill-tab-tokens').className = `h-10 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
+          isTokens
+            ? 'bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm'
+            : 'text-slate-500 dark:text-slate-400'
+        }`;
+        $('bill-tab-monthly').className = `h-10 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 ${
+          !isTokens
+            ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-sm'
+            : 'text-slate-500 dark:text-slate-400'
+        }`;
+
+        $('bill-panel-tokens').classList.toggle('hidden', !isTokens);
+        $('bill-panel-monthly').classList.toggle('hidden', isTokens);
+
+        const delta = parseInt($('bill-token-delta').value, 10) || 0;
+        const rate = Math.max(0, parseInt($('bill-token-rate').value, 10) || 0);
+        const nextTokens = Math.max(0, sk.tokens + delta);
+
+        $('bill-current-tokens').textContent = String(sk.tokens);
+        $('bill-preview-tokens').textContent = String(nextTokens);
+        $('bill-calc-breakdown').textContent = `${delta >= 0 ? '+' : ''}${delta} tokens × ${formatCurrency(rate)}`;
+        $('bill-calc-total').textContent = formatCurrency(Math.abs(delta) * rate);
+
+        const days = getDaysUntil($('bill-expiry-date').value);
+        $('bill-expiry-status').textContent =
+          days < 0 ? `Expired (${Math.abs(days)}d ago)` : `Active (${days} days left)`;
+      }
+
+      function openBillingModal(shopkeeperId) {
+        const sk = state.shopkeepers.find((s) => s.id === shopkeeperId);
+        if (!sk) return;
+        state.billingModal.shopkeeperId = sk.id;
+        state.billingModal.mode = sk.billingMode;
+        $('billing-modal-title').textContent = `Billing · ${sk.name}`;
+        $('billing-modal-subtitle').textContent = `${sk.phone} · ${sk.totalDevicesLocked} devices locked`;
+        $('bill-token-delta').value = '5';
+        $('bill-token-rate').value = String(state.globalConfig.defaultTokenPrice || 250);
+        $('bill-current-expiry').textContent = formatShortDate(sk.monthlyExpiry);
+        $('bill-expiry-date').value = toIsoDateInput(sk.monthlyExpiry);
+        syncBillingModalUI();
+        openModal('billing-modal');
+      }
+
+      $('bill-tab-tokens').addEventListener('click', () => {
+        state.billingModal.mode = 'tokens';
+        syncBillingModalUI();
+      });
+      $('bill-tab-monthly').addEventListener('click', () => {
+        state.billingModal.mode = 'monthly';
+        syncBillingModalUI();
+      });
+
+      document.querySelectorAll('[data-token-delta]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          $('bill-token-delta').value = btn.dataset.tokenDelta;
+          syncBillingModalUI();
+        });
+      });
+
+      document.querySelectorAll('[data-bill-rate]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          $('bill-token-rate').value = btn.dataset.billRate;
+          syncBillingModalUI();
+        });
+      });
+
+      document.querySelectorAll('[data-extend-days]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const daysToAdd = parseInt(btn.dataset.extendDays, 10) || 30;
+          const currentVal = $('bill-expiry-date').value;
+          const baseDate = parseDateValue(currentVal);
+          const today = new Date();
+          const start = baseDate && baseDate > today ? baseDate : today;
+          const next = new Date(start.getTime() + daysToAdd * 86400000);
+          $('bill-expiry-date').value = next.toISOString().slice(0, 10);
+          syncBillingModalUI();
+        });
+      });
+
+      $('bill-token-delta').addEventListener('input', syncBillingModalUI);
+      $('bill-token-rate').addEventListener('input', syncBillingModalUI);
+      $('bill-expiry-date').addEventListener('input', syncBillingModalUI);
+
+      $('bill-confirm-btn').addEventListener('click', async () => {
+        const sk = state.shopkeepers.find((s) => s.id === state.billingModal.shopkeeperId);
+        if (!sk) return;
+
+        const btn = $('bill-confirm-btn');
+        btn.disabled = true;
+        try {
+          if (state.billingModal.mode === 'tokens') {
+            const delta = parseInt($('bill-token-delta').value, 10) || 0;
+            const nextTokens = Math.max(0, sk.tokens + delta);
+            await updateShopkeeper(sk.id, {
+              billingMode: 'tokens',
+              tokens: nextTokens,
+            });
+            showToast(`Updated ${sk.name} to ${nextTokens} tokens`, 'success');
+          } else {
+            const nextExpiry = $('bill-expiry-date').value;
+            if (!nextExpiry) {
+              showToast('Please select a valid expiry date.', 'warning');
+              btn.disabled = false;
+              return;
+            }
+            await updateShopkeeper(sk.id, {
+              billingMode: 'monthly',
+              monthlyExpiry: nextExpiry,
+            });
+            showToast(`Monthly plan for ${sk.name} set until ${formatShortDate(nextExpiry)}`, 'success');
+          }
+          closeModal('billing-modal');
+        } catch (err) {
+          showToast(`Billing update failed: ${err.message}`, 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // =========================================================================
+      // GLOBAL SETTINGS (app_config/qr_provisioning)
+      // =========================================================================
+      function setSwitchState(btn, checked) {
+        btn.setAttribute('aria-checked', String(checked));
+        btn.classList.toggle('bg-emerald-500', checked);
+        btn.classList.toggle('bg-slate-300', !checked);
+        btn.classList.toggle('dark:bg-slate-700', !checked);
+        const knob = btn.querySelector('span');
+        knob.classList.toggle('translate-x-5', checked);
+        knob.classList.toggle('translate-x-0', !checked);
+      }
+
+      function readSettingsFromForm() {
+        return {
+          defaultTokenPrice: Math.max(1, parseInt($('cfg-token-price').value, 10) || 250),
+          supportPhone: $('cfg-support-phone').value.trim(),
+          apkDownloadUrl: $('cfg-apk-url').value.trim(),
+          packageName: $('cfg-package-name').value.trim(),
+          adminComponent: $('cfg-admin-component').value.trim(),
+          apkChecksum: $('cfg-apk-checksum').value.trim(),
+          wifiSsid: $('cfg-wifi-ssid').value.trim(),
+          wifiPassword: $('cfg-wifi-password').value.trim(),
+          leaveAllSystemAppsEnabled: $('cfg-leave-system-apps-toggle').getAttribute('aria-checked') === 'true',
+          skipEncryption: $('cfg-skip-encryption-toggle').getAttribute('aria-checked') === 'true',
+        };
+      }
+
+      function populateSettingsForm() {
+        const c = state.globalConfig;
+        $('cfg-token-price').value = String(c.defaultTokenPrice || 250);
+        $('cfg-support-phone').value = c.supportPhone || '';
+        $('cfg-apk-url').value = c.apkDownloadUrl || '';
+        $('cfg-package-name').value = c.packageName || '';
+        $('cfg-admin-component').value = c.adminComponent || '';
+        $('cfg-apk-checksum').value = c.apkChecksum || '';
+        $('cfg-wifi-ssid').value = c.wifiSsid || '';
+        $('cfg-wifi-password').value = c.wifiPassword || '';
+        setSwitchState($('cfg-leave-system-apps-toggle'), Boolean(c.leaveAllSystemAppsEnabled));
+        setSwitchState($('cfg-skip-encryption-toggle'), Boolean(c.skipEncryption));
+        updateQrJsonPreview();
+      }
+
+      function updateQrJsonPreview() {
+        const c = readSettingsFromForm();
+        const qrPayload = {
+          'android.app.extra.PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME': c.adminComponent,
+          'android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_DOWNLOAD_LOCATION': c.apkDownloadUrl,
+          ...(c.apkChecksum ? { 'android.app.extra.PROVISIONING_DEVICE_ADMIN_SIGNATURE_CHECKSUM': c.apkChecksum } : {}),
+          ...(c.wifiSsid
+            ? {
+                'android.app.extra.PROVISIONING_WIFI_SSID': c.wifiSsid,
+                'android.app.extra.PROVISIONING_WIFI_PASSWORD': c.wifiPassword,
+              }
+            : {}),
+          'android.app.extra.PROVISIONING_LEAVE_ALL_SYSTEM_APPS_ENABLED': c.leaveAllSystemAppsEnabled,
+          'android.app.extra.PROVISIONING_SKIP_ENCRYPTION': c.skipEncryption,
+          'android.app.extra.PROVISIONING_ADMIN_EXTRAS_BUNDLE': {
+            support_phone: c.supportPhone,
+            default_token_price: c.defaultTokenPrice,
+          },
+        };
+        $('qr-json-preview').textContent = JSON.stringify(qrPayload, null, 2);
+      }
+
+      ['cfg-token-price', 'cfg-support-phone', 'cfg-apk-url', 'cfg-package-name', 'cfg-admin-component', 'cfg-apk-checksum', 'cfg-wifi-ssid', 'cfg-wifi-password'].forEach((id) => {
+        $(id).addEventListener('input', updateQrJsonPreview);
+      });
+
+      document.querySelectorAll('[data-preset-price]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          $('cfg-token-price').value = btn.dataset.presetPrice;
+          updateQrJsonPreview();
+        });
+      });
+
+      $('cfg-leave-system-apps-toggle').addEventListener('click', (e) => {
+        const btn = e.currentTarget;
+        setSwitchState(btn, btn.getAttribute('aria-checked') !== 'true');
+        updateQrJsonPreview();
+      });
+
+      $('cfg-skip-encryption-toggle').addEventListener('click', (e) => {
+        const btn = e.currentTarget;
+        setSwitchState(btn, btn.getAttribute('aria-checked') !== 'true');
+        updateQrJsonPreview();
+      });
+
+      $('reset-settings-defaults-btn').addEventListener('click', () => {
+        state.globalConfig = { ...DEFAULT_GLOBAL_CONFIG };
+        populateSettingsForm();
+        showToast('Reset form to recommended defaults (click Save to persist).', 'info');
+      });
+
+      $('copy-qr-json-btn').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText($('qr-json-preview').textContent);
+          showToast('QR provisioning JSON copied to clipboard.', 'success');
+        } catch (err) {
+          showToast('Clipboard permission denied.', 'error');
+        }
+      });
+
+      $('global-settings-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = $('save-settings-btn');
+        btn.disabled = true;
+        try {
+          await saveGlobalConfig(readSettingsFromForm());
+          renderKpis();
+          renderShopkeepers();
+          showToast('Global settings saved to app_config/qr_provisioning.', 'success');
+        } catch (err) {
+          showToast(`Failed to save settings: ${err.message}`, 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // =========================================================================
+      // DELEGATED TABLE / CARD ACTIONS & FILTERS
+      // =========================================================================
+      document.addEventListener('click', async (e) => {
+        const statusBtn = e.target.closest('[data-toggle-status]');
+        if (statusBtn) {
+          const id = statusBtn.dataset.toggleStatus;
+          const sk = state.shopkeepers.find((s) => s.id === id);
+          if (!sk) return;
+          const nextStatus = sk.status === 'active' ? 'blocked' : 'active';
+          try {
+            await updateShopkeeper(id, { status: nextStatus });
+            showToast(
+              `${sk.name} is now ${nextStatus === 'active' ? 'Active' : 'Blocked'}`,
+              nextStatus === 'active' ? 'success' : 'warning'
+            );
+          } catch (err) {
+            showToast(`Status toggle failed: ${err.message}`, 'error');
+          }
+          return;
+        }
+
+        const quickTokenBtn = e.target.closest('[data-quick-token]');
+        if (quickTokenBtn) {
+          const id = quickTokenBtn.dataset.quickToken;
+          const delta = parseInt(quickTokenBtn.dataset.delta, 10) || 0;
+          try {
+            await adjustTokensAtomic(id, delta);
+          } catch (err) {
+            showToast(`Token update failed: ${err.message}`, 'error');
+          }
+          return;
+        }
+
+        const billingBtn = e.target.closest('[data-open-billing]');
+        if (billingBtn) {
+          openBillingModal(billingBtn.dataset.openBilling);
+          return;
+        }
+
+        const editBtn = e.target.closest('[data-edit-shopkeeper]');
+        if (editBtn) {
+          openShopkeeperModal(editBtn.dataset.editShopkeeper);
+        }
+      });
+
+      $('search-input').addEventListener('input', (e) => {
+        state.filters.search = e.target.value;
+        renderShopkeepers();
+        refreshIcons();
+      });
+
+      $('sort-select').addEventListener('change', (e) => {
+        state.filters.sort = e.target.value;
+        renderShopkeepers();
+        refreshIcons();
+      });
+
+      document.querySelectorAll('.status-filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.filters.status = btn.dataset.filterStatus;
+          updateFilterButtonsUI();
+          renderShopkeepers();
+          refreshIcons();
+        });
+      });
+
+      document.querySelectorAll('.billing-filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.filters.billing = btn.dataset.filterBilling;
+          updateFilterButtonsUI();
+          renderShopkeepers();
+          refreshIcons();
+        });
+      });
+
+      $('clear-filters-btn').addEventListener('click', () => {
+        state.filters.search = '';
+        state.filters.status = 'all';
+        state.filters.billing = 'all';
+        $('search-input').value = '';
+        updateFilterButtonsUI();
+        renderShopkeepers();
+        refreshIcons();
+      });
+
+      // Add Shopkeeper triggers
+      ['header-add-shopkeeper-btn', 'mobile-add-shopkeeper-btn', 'empty-add-shopkeeper-btn'].forEach((id) => {
+        $(id).addEventListener('click', () => openShopkeeperModal(null));
+      });
+
+      // CSV Export
+      $('export-csv-btn').addEventListener('click', () => {
+        const rows = getFilteredShopkeepers();
+        if (rows.length === 0) {
+          showToast('No shopkeepers to export.', 'warning');
+          return;
+        }
+        const headers = ['ID', 'Name', 'Phone', 'Email', 'Status', 'Billing Mode', 'Tokens', 'Monthly Expiry', 'Total Devices Locked', 'Created At'];
+        const csvLines = [
+          headers.join(','),
+          ...rows.map((s) =>
+            [s.id, s.name, s.phone, s.email, s.status, s.billingMode, s.tokens, s.monthlyExpiry, s.totalDevicesLocked, s.createdAt]
+              .map((cell) => `"${String(cell ?? '').replaceAll('"', '""')}"`)
+              .join(',')
+          ),
+        ];
+        const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `shopkeepers-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(`Exported ${rows.length} shopkeepers to CSV.`, 'success');
+      });
+
+      // =========================================================================
+      // AUTHENTICATION & RUNTIME CONFIG CONNECTOR
+      // =========================================================================
+      if (resolved.isPlaceholder) {
+        $('placeholder-config-banner').classList.remove('hidden');
+      }
+
+      $('open-config-modal-btn').addEventListener('click', () => openModal('config-modal'));
+      $('enter-demo-mode-btn').addEventListener('click', startDemoMode);
+
+      $('demo-mode-exit-btn').addEventListener('click', () => {
+        state.isDemoMode = false;
+        state.user = null;
+        $('app-shell').classList.add('hidden');
+        $('login-screen').classList.remove('hidden');
+        $('demo-mode-exit-btn').classList.add('hidden');
+      });
+
+      $('save-runtime-config-btn').addEventListener('click', () => {
+        const raw = $('config-json-input').value.trim();
+        try {
+          const parsed = JSON.parse(raw);
+          if (!parsed.apiKey || !parsed.projectId) {
+            showToast('Config must include apiKey and projectId.', 'error');
+            return;
+          }
+          localStorage.setItem('superadmin_firebase_override', JSON.stringify(parsed));
+          window.location.reload();
+        } catch (err) {
+          showToast('Invalid JSON format. Ensure keys and strings use double quotes.', 'error');
+        }
+      });
+
+      $('clear-saved-config-btn').addEventListener('click', () => {
+        localStorage.removeItem('superadmin_firebase_override');
+        window.location.reload();
+      });
+
+      // Password Visibility Toggle
+      $('toggle-password-btn').addEventListener('click', () => {
+        const input = $('login-password');
+        const showing = input.type === 'text';
+        input.type = showing ? 'password' : 'text';
+        $('toggle-password-btn').innerHTML = `<i data-lucide="${showing ? 'eye' : 'eye-off'}" class="w-4 h-4"></i>`;
+        refreshIcons();
+      });
+
+      // Sign In Form Submit
+      $('login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        $('login-error').classList.add('hidden');
+
+        if (resolved.isPlaceholder || !auth) {
+          $('login-error-text').textContent =
+            'Firebase config placeholder detected. Paste your firebaseConfig in index.html or click "Connect Config Now".';
+          $('login-error').classList.remove('hidden');
+          return;
+        }
+
+        const email = $('login-email').value.trim();
+        const password = $('login-password').value;
+        const remember = $('remember-session').checked;
+
+        const submitBtn = $('login-submit-btn');
+        submitBtn.disabled = true;
+        $('login-btn-text').textContent = 'Authenticating...';
+
+        try {
+          await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence);
+          await signInWithEmailAndPassword(auth, email, password);
+          showToast('Welcome back, Super Admin.', 'success');
+        } catch (err) {
+          const code = err?.code || '';
+          const friendly =
+            code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found'
+              ? 'Invalid Super Admin email or password.'
+              : code === 'auth/too-many-requests'
+              ? 'Too many failed attempts. Please wait a moment before retrying.'
+              : err.message || 'Authentication failed.';
+          $('login-error-text').textContent = friendly;
+          $('login-error').classList.remove('hidden');
+        } finally {
+          submitBtn.disabled = false;
+          $('login-btn-text').textContent = 'Sign In to Dashboard';
+        }
+      });
+
+      // Sign Out
+      document.querySelectorAll('[data-action="sign-out"]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          if (state.unsubscribeShopkeepers) {
+            state.unsubscribeShopkeepers();
+            state.unsubscribeShopkeepers = null;
+          }
+          if (state.isDemoMode) {
+            state.isDemoMode = false;
+            state.user = null;
+            $('app-shell').classList.add('hidden');
+            $('login-screen').classList.remove('hidden');
+            $('demo-mode-exit-btn').classList.add('hidden');
+            showToast('Exited Local Sandbox.', 'info');
+            return;
+          }
+          if (auth) {
+            await signOut(auth);
+            showToast('Signed out securely.', 'info');
+          }
+        });
+      });
+
+      // Auth State Listener
+      if (auth) {
+        onAuthStateChanged(auth, (user) => {
+          state.user = user;
+          if (user) {
+            $('login-screen').classList.add('hidden');
+            $('app-shell').classList.remove('hidden');
+            $('admin-email-display').textContent = user.email || 'Super Admin';
+            $('admin-avatar-initials').textContent = (user.email || 'SA').slice(0, 2).toUpperCase();
+            setActiveView('overview');
+            populateSettingsForm();
+            subscribeFirestoreData();
+          } else {
+            if (state.unsubscribeShopkeepers) {
+              state.unsubscribeShopkeepers();
+              state.unsubscribeShopkeepers = null;
+            }
+            $('app-shell').classList.add('hidden');
+            $('login-screen').classList.remove('hidden');
+          }
+          refreshIcons();
+        });
+      }
+
+      // Initial Icon Render
+      refreshIcons();
+    </script>
+  </body>
+</html>

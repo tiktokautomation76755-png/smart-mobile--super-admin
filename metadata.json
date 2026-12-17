@@ -1,0 +1,6 @@
+{
+  "name": "EMI Locker Super Admin",
+  "description": "Responsive Super Admin web dashboard for managing shopkeepers, token and monthly billing, device lock status, and Android QR provisioning via Firebase.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
