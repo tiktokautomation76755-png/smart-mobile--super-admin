@@ -1810,7 +1810,7 @@
         browserSessionPersistence,
       } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
       import {
-        getFirestore,
+        initializeFirestore,
         collection,
         doc,
         getDoc,
@@ -1965,7 +1965,11 @@
         try {
           app = initializeApp(resolved.config);
           auth = getAuth(app);
-          db = getFirestore(app, FIRESTORE_DATABASE_ID);
+          db = initializeFirestore(
+            app,
+            { experimentalForceLongPolling: true },
+            FIRESTORE_DATABASE_ID
+          );
         } catch (err) {
           console.error('Firebase initialization error:', err);
         }
@@ -2328,7 +2332,7 @@
               'shopkeepers'
             );
           }
-        }, 12000);
+        }, 25000);
 
         getDoc(doc(db, 'app_config', 'qr_provisioning'))
           .then((snap) => {
