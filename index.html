@@ -1006,7 +1006,7 @@
                     <input
                       id="cfg-support-phone"
                       type="text"
-                      placeholder="+92 300 0000000"
+                      placeholder="+92 3340727275"
                       class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-obsidian-canvas/80 border border-slate-200 dark:border-white/10 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/40"
                     />
                   </div>
@@ -1020,7 +1020,7 @@
                     id="cfg-apk-url"
                     type="url"
                     required
-                    placeholder="https://github.com/username/emi-locker/releases/latest/download/app-release.apk"
+                    placeholder="https://github.com/tiktokautomation76755-png/malik-mobile-zone/releases/latest/download/app-release.apk"
                     class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-obsidian-canvas/80 border border-slate-200 dark:border-white/10 text-xs sm:text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/40"
                   />
                 </div>
@@ -1851,7 +1851,7 @@
 
       const DEFAULT_GLOBAL_CONFIG = {
         defaultTokenPrice: 250,
-        apkDownloadUrl: 'https://github.com/your-org/emi-locker-dpc/releases/latest/download/app-release.apk',
+        apkDownloadUrl: 'https://github.com/tiktokautomation76755-png/malik-mobile-zone/releases/latest/download/app-release.apk',
         packageName: 'com.aistudio.smartmobilefinance.pkzmxq',
         adminComponent: 'com.aistudio.smartmobilefinance.pkzmxq/.DeviceAdminReceiver',
         apkChecksum: '',
@@ -1859,7 +1859,7 @@
         wifiPassword: '',
         leaveAllSystemAppsEnabled: true,
         skipEncryption: false,
-        supportPhone: '+92 300 0000000',
+        supportPhone: '+92 3340727275',
       };
 
       const DEFAULT_ANNOUNCEMENT = {
@@ -1993,6 +1993,8 @@
         loading: true,
         shopkeepers: [],
         globalConfig: { ...DEFAULT_GLOBAL_CONFIG },
+        settingsDirty: false,
+        settingsLoadedOnce: false,
         announcement: { ...DEFAULT_ANNOUNCEMENT },
         filters: {
           search: '',
@@ -2263,6 +2265,8 @@
         }
 
         state.loading = false;
+        state.settingsDirty = false;
+        state.settingsLoadedOnce = true;
         setActiveView('overview');
         populateSettingsForm();
         populateAnnouncementForm();
@@ -2350,7 +2354,10 @@
             if (snap.exists()) {
               state.globalConfig = { ...DEFAULT_GLOBAL_CONFIG, ...snap.data() };
             }
-            populateSettingsForm();
+            if (!state.settingsLoadedOnce && !state.settingsDirty) {
+              populateSettingsForm();
+            }
+            state.settingsLoadedOnce = true;
             renderOverviewMeta();
           })
           .catch((err) => {
@@ -2477,16 +2484,21 @@
           updatedAt: new Date().toISOString(),
         };
         if (state.isDemoMode) {
-          state.globalConfig = payload;
+          state.globalConfig = { ...state.globalConfig, ...payload };
+          state.settingsDirty = false;
+          state.settingsLoadedOnce = true;
           saveDemoConfig();
           renderOverviewMeta();
           updateQrJsonPreview();
-          return;
+          return payload;
         }
         await setDoc(doc(db, 'app_config', 'qr_provisioning'), payload, { merge: true });
-        state.globalConfig = payload;
+        state.globalConfig = { ...state.globalConfig, ...payload };
+        state.settingsDirty = false;
+        state.settingsLoadedOnce = true;
         renderOverviewMeta();
         updateQrJsonPreview();
+        return payload;
       }
 
       async function saveAnnouncementConfig(ann) {
@@ -2623,9 +2635,9 @@
       }
 
       function renderOverviewMeta() {
-        $('overview-token-price').textContent = formatCurrency(state.globalConfig.defaultTokenPrice || 250);
-        $('overview-apk-url').textContent = state.globalConfig.apkDownloadUrl || 'Not configured';
-        $('overview-pkg-name').textContent = state.globalConfig.packageName || 'com.aistudio.smartmobilefinance.pkzmxq';
+        $('overview-token-price').textContent = formatCurrency(state.globalConfig.defaultTokenPrice || DEFAULT_GLOBAL_CONFIG.defaultTokenPrice);
+        $('overview-apk-url').textContent = state.globalConfig.apkDownloadUrl || DEFAULT_GLOBAL_CONFIG.apkDownloadUrl;
+        $('overview-pkg-name').textContent = state.globalConfig.packageName || DEFAULT_GLOBAL_CONFIG.packageName;
       }
 
       function renderAttentionList() {
@@ -3402,11 +3414,11 @@
 
       function populateSettingsForm() {
         const c = state.globalConfig;
-        $('cfg-token-price').value = String(c.defaultTokenPrice || 250);
-        $('cfg-support-phone').value = c.supportPhone || '';
-        $('cfg-apk-url').value = c.apkDownloadUrl || '';
-        $('cfg-package-name').value = c.packageName || '';
-        $('cfg-admin-component').value = c.adminComponent || '';
+        $('cfg-token-price').value = String(c.defaultTokenPrice || DEFAULT_GLOBAL_CONFIG.defaultTokenPrice);
+        $('cfg-support-phone').value = c.supportPhone ?? DEFAULT_GLOBAL_CONFIG.supportPhone;
+        $('cfg-apk-url').value = c.apkDownloadUrl ?? DEFAULT_GLOBAL_CONFIG.apkDownloadUrl;
+        $('cfg-package-name').value = c.packageName ?? DEFAULT_GLOBAL_CONFIG.packageName;
+        $('cfg-admin-component').value = c.adminComponent ?? DEFAULT_GLOBAL_CONFIG.adminComponent;
         $('cfg-apk-checksum').value = c.apkChecksum || '';
         $('cfg-wifi-ssid').value = c.wifiSsid || '';
         $('cfg-wifi-password').value = c.wifiPassword || '';
@@ -3442,11 +3454,15 @@
       }
 
       ['cfg-token-price', 'cfg-support-phone', 'cfg-apk-url', 'cfg-package-name', 'cfg-admin-component', 'cfg-apk-checksum', 'cfg-wifi-ssid', 'cfg-wifi-password'].forEach((id) => {
-        $(id).addEventListener('input', updateQrJsonPreview);
+        $(id).addEventListener('input', () => {
+          state.settingsDirty = true;
+          updateQrJsonPreview();
+        });
       });
 
       document.querySelectorAll('[data-preset-price]').forEach((btn) => {
         btn.addEventListener('click', () => {
+          state.settingsDirty = true;
           $('cfg-token-price').value = btn.dataset.presetPrice;
           updateQrJsonPreview();
         });
@@ -3454,18 +3470,21 @@
 
       $('cfg-leave-system-apps-toggle').addEventListener('click', (e) => {
         const btn = e.currentTarget;
+        state.settingsDirty = true;
         setSwitchState(btn, btn.getAttribute('aria-checked') !== 'true');
         updateQrJsonPreview();
       });
 
       $('cfg-skip-encryption-toggle').addEventListener('click', (e) => {
         const btn = e.currentTarget;
+        state.settingsDirty = true;
         setSwitchState(btn, btn.getAttribute('aria-checked') !== 'true');
         updateQrJsonPreview();
       });
 
       $('reset-settings-defaults-btn').addEventListener('click', () => {
         state.globalConfig = { ...DEFAULT_GLOBAL_CONFIG };
+        state.settingsDirty = true;
         populateSettingsForm();
         showToast('Reset form to recommended defaults (click Save to persist).', 'info');
       });
@@ -3484,12 +3503,17 @@
         const btn = $('save-settings-btn');
         btn.disabled = true;
         try {
-          await saveGlobalConfig(readSettingsFromForm());
+          const data = readSettingsFromForm();
+          await saveGlobalConfig(data);
           renderKpis();
           renderShopkeepers();
-          showToast('Global settings saved to app_config/qr_provisioning.', 'success');
+          showToast(
+            state.isDemoMode ? 'Saved to Local Sandbox' : 'Saved to Firestore',
+            'success'
+          );
         } catch (err) {
-          showToast(`Failed to save settings: ${err.message}`, 'error');
+          const errDetail = err?.code ? `${err.code}: ${err.message || err}` : (err?.message || String(err));
+          showToast(`Failed to save settings: ${errDetail}`, 'error');
         } finally {
           btn.disabled = false;
         }
@@ -3794,6 +3818,8 @@
             $('app-shell').classList.remove('hidden');
             $('admin-email-display').textContent = user.email || 'Super Admin';
             $('admin-avatar-initials').textContent = (user.email || 'SA').slice(0, 2).toUpperCase();
+            state.settingsDirty = false;
+            state.settingsLoadedOnce = false;
             setActiveView('overview');
             populateSettingsForm();
             populateAnnouncementForm();
@@ -3807,6 +3833,8 @@
               state.unsubscribeShopkeepers();
               state.unsubscribeShopkeepers = null;
             }
+            state.settingsDirty = false;
+            state.settingsLoadedOnce = false;
             hideFirestoreError();
             $('app-shell').classList.add('hidden');
             $('login-screen').classList.remove('hidden');
