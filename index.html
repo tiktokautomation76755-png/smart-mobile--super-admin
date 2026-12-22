@@ -64,6 +64,9 @@
     <!-- Lucide Icons CDN -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
+    <!-- QR Code Generator CDN (for Android Enterprise Provisioning QR) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+
     <style>
       :root {
         --bg-canvas: #f8fafc;
@@ -1061,6 +1064,7 @@
                   <input
                     id="cfg-apk-checksum"
                     type="text"
+                    value="hd3_p5FMto9kTFqL1kV21dkFCIhiuZQYdkUHoMFigkM"
                     placeholder="Paste sha256:..., 64-char GitHub hex, or Base64 URL-safe checksum"
                     class="w-full h-11 px-3.5 rounded-xl bg-slate-50 dark:bg-obsidian-canvas/80 border border-slate-200 dark:border-white/10 text-xs sm:text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500/40"
                   />
@@ -1174,8 +1178,39 @@
 
                   <pre
                     id="qr-json-preview"
-                    class="p-4 rounded-xl bg-slate-900 dark:bg-obsidian-canvas text-cyan-300 text-xs font-mono leading-relaxed overflow-x-auto border border-slate-800 dark:border-white/[0.08] max-h-[420px]"
+                    class="p-4 rounded-xl bg-slate-900 dark:bg-obsidian-canvas text-cyan-300 text-xs font-mono leading-relaxed overflow-x-auto border border-slate-800 dark:border-white/[0.08] max-h-[300px]"
                   ></pre>
+
+                  <div class="pt-1">
+                    <div class="flex items-center justify-between gap-2 mb-2.5">
+                      <div>
+                        <h4 class="text-xs font-display font-bold text-slate-900 dark:text-white">
+                          Scannable Provisioning QR Code
+                        </h4>
+                        <p class="text-[11px] text-slate-500 dark:text-zinc-400">
+                          Tap 6 times on Welcome screen of a factory-reset phone
+                        </p>
+                      </div>
+                      <a
+                        id="download-qr-btn"
+                        download="emi-locker-provisioning-qr.png"
+                        href="#"
+                        class="tactile h-8 px-2.5 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.04] hover:bg-slate-100 dark:hover:bg-white/[0.08] text-[11px] font-semibold text-slate-700 dark:text-zinc-200 flex items-center gap-1.5 whitespace-nowrap"
+                      >
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span>PNG</span>
+                      </a>
+                    </div>
+                    <div class="flex flex-col items-center justify-center p-4 rounded-2xl bg-white border border-slate-200/80 dark:border-white/15 shadow-sm">
+                      <img
+                        id="qr-code-image"
+                        alt="Android Enterprise Provisioning QR Code"
+                        class="w-56 h-56 sm:w-64 sm:h-64 object-contain"
+                        style="image-rendering: pixelated;"
+                      />
+                    </div>
+                    <p id="qr-code-meta" class="text-[10px] font-mono text-slate-400 dark:text-zinc-500 text-center mt-2"></p>
+                  </div>
                 </div>
 
                 <p class="text-[11px] text-slate-500 dark:text-zinc-400 leading-relaxed">
@@ -1854,13 +1889,32 @@
         apkDownloadUrl: 'https://github.com/tiktokautomation76755-png/malik-mobile-zone/releases/latest/download/app-release.apk',
         packageName: 'com.aistudio.smartmobilefinance.pkzmxq',
         adminComponent: 'com.aistudio.smartmobilefinance.pkzmxq/.DeviceAdminReceiver',
-        apkChecksum: '',
+        apkChecksum: 'hd3_p5FMto9kTFqL1kV21dkFCIhiuZQYdkUHoMFigkM',
         wifiSsid: '',
         wifiPassword: '',
         leaveAllSystemAppsEnabled: true,
         skipEncryption: false,
         supportPhone: '+92 3340727275',
       };
+
+      function mergeGlobalConfig(raw) {
+        const src = raw && typeof raw === 'object' ? raw : {};
+        const pickNonEmpty = (val, fallback) =>
+          typeof val === 'string' && val.trim() ? val.trim() : fallback;
+        return {
+          ...DEFAULT_GLOBAL_CONFIG,
+          ...src,
+          defaultTokenPrice: Math.max(
+            1,
+            parseInt(src.defaultTokenPrice, 10) || DEFAULT_GLOBAL_CONFIG.defaultTokenPrice
+          ),
+          apkDownloadUrl: pickNonEmpty(src.apkDownloadUrl, DEFAULT_GLOBAL_CONFIG.apkDownloadUrl),
+          packageName: pickNonEmpty(src.packageName, DEFAULT_GLOBAL_CONFIG.packageName),
+          adminComponent: pickNonEmpty(src.adminComponent, DEFAULT_GLOBAL_CONFIG.adminComponent),
+          apkChecksum: pickNonEmpty(src.apkChecksum, DEFAULT_GLOBAL_CONFIG.apkChecksum),
+          supportPhone: pickNonEmpty(src.supportPhone, DEFAULT_GLOBAL_CONFIG.supportPhone),
+        };
+      }
 
       const DEFAULT_ANNOUNCEMENT = {
         enabled: false,
@@ -2257,7 +2311,7 @@
           const savedSk = localStorage.getItem('superadmin_demo_shopkeepers');
           state.shopkeepers = savedSk ? JSON.parse(savedSk) : structuredClone(DEMO_SEED_SHOPKEEPERS);
           const savedCfg = localStorage.getItem('superadmin_demo_config');
-          if (savedCfg) state.globalConfig = { ...DEFAULT_GLOBAL_CONFIG, ...JSON.parse(savedCfg) };
+          if (savedCfg) state.globalConfig = mergeGlobalConfig(JSON.parse(savedCfg));
           const savedAnn = localStorage.getItem('superadmin_demo_announcement');
           if (savedAnn) state.announcement = { ...DEFAULT_ANNOUNCEMENT, ...JSON.parse(savedAnn) };
         } catch (e) {
@@ -2352,7 +2406,7 @@
         getDoc(doc(db, 'app_config', 'qr_provisioning'))
           .then((snap) => {
             if (snap.exists()) {
-              state.globalConfig = { ...DEFAULT_GLOBAL_CONFIG, ...snap.data() };
+              state.globalConfig = mergeGlobalConfig(snap.data());
             }
             if (!state.settingsLoadedOnce && !state.settingsDirty) {
               populateSettingsForm();
@@ -3398,13 +3452,14 @@
       }
 
       function readSettingsFromForm() {
+        const normalizedChecksum = normalizeApkChecksum($('cfg-apk-checksum').value).value;
         return {
-          defaultTokenPrice: Math.max(1, parseInt($('cfg-token-price').value, 10) || 250),
-          supportPhone: $('cfg-support-phone').value.trim(),
-          apkDownloadUrl: $('cfg-apk-url').value.trim(),
-          packageName: $('cfg-package-name').value.trim(),
-          adminComponent: $('cfg-admin-component').value.trim(),
-          apkChecksum: normalizeApkChecksum($('cfg-apk-checksum').value).value,
+          defaultTokenPrice: Math.max(1, parseInt($('cfg-token-price').value, 10) || DEFAULT_GLOBAL_CONFIG.defaultTokenPrice),
+          supportPhone: $('cfg-support-phone').value.trim() || DEFAULT_GLOBAL_CONFIG.supportPhone,
+          apkDownloadUrl: $('cfg-apk-url').value.trim() || DEFAULT_GLOBAL_CONFIG.apkDownloadUrl,
+          packageName: $('cfg-package-name').value.trim() || DEFAULT_GLOBAL_CONFIG.packageName,
+          adminComponent: $('cfg-admin-component').value.trim() || DEFAULT_GLOBAL_CONFIG.adminComponent,
+          apkChecksum: normalizedChecksum || DEFAULT_GLOBAL_CONFIG.apkChecksum,
           wifiSsid: $('cfg-wifi-ssid').value.trim(),
           wifiPassword: $('cfg-wifi-password').value.trim(),
           leaveAllSystemAppsEnabled: $('cfg-leave-system-apps-toggle').getAttribute('aria-checked') === 'true',
@@ -3413,13 +3468,13 @@
       }
 
       function populateSettingsForm() {
-        const c = state.globalConfig;
-        $('cfg-token-price').value = String(c.defaultTokenPrice || DEFAULT_GLOBAL_CONFIG.defaultTokenPrice);
-        $('cfg-support-phone').value = c.supportPhone ?? DEFAULT_GLOBAL_CONFIG.supportPhone;
-        $('cfg-apk-url').value = c.apkDownloadUrl ?? DEFAULT_GLOBAL_CONFIG.apkDownloadUrl;
-        $('cfg-package-name').value = c.packageName ?? DEFAULT_GLOBAL_CONFIG.packageName;
-        $('cfg-admin-component').value = c.adminComponent ?? DEFAULT_GLOBAL_CONFIG.adminComponent;
-        $('cfg-apk-checksum').value = c.apkChecksum || '';
+        const c = mergeGlobalConfig(state.globalConfig);
+        $('cfg-token-price').value = String(c.defaultTokenPrice);
+        $('cfg-support-phone').value = c.supportPhone;
+        $('cfg-apk-url').value = c.apkDownloadUrl;
+        $('cfg-package-name').value = c.packageName;
+        $('cfg-admin-component').value = c.adminComponent;
+        $('cfg-apk-checksum').value = c.apkChecksum;
         $('cfg-wifi-ssid').value = c.wifiSsid || '';
         $('cfg-wifi-password').value = c.wifiPassword || '';
         setSwitchState($('cfg-leave-system-apps-toggle'), Boolean(c.leaveAllSystemAppsEnabled));
@@ -3427,15 +3482,77 @@
         updateQrJsonPreview();
       }
 
+      function renderProvisioningQrImage(compactJson) {
+        const img = $('qr-code-image');
+        const downloadBtn = $('download-qr-btn');
+        const metaEl = $('qr-code-meta');
+        if (!img) return;
+
+        try {
+          if (typeof window.qrcode === 'function') {
+            const qr = window.qrcode(0, 'M');
+            qr.addData(compactJson, 'Byte');
+            qr.make();
+            const moduleCount = qr.getModuleCount();
+            const marginModules = 4;
+            const totalModules = moduleCount + marginModules * 2;
+            const scale = Math.max(4, Math.ceil(360 / totalModules));
+            const size = totalModules * scale;
+
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, size, size);
+            ctx.fillStyle = '#000000';
+            for (let r = 0; r < moduleCount; r += 1) {
+              for (let c = 0; c < moduleCount; c += 1) {
+                if (qr.isDark(r, c)) {
+                  ctx.fillRect((c + marginModules) * scale, (r + marginModules) * scale, scale, scale);
+                }
+              }
+            }
+            const dataUrl = canvas.toDataURL('image/png');
+            img.src = dataUrl;
+            if (downloadBtn) {
+              downloadBtn.href = dataUrl;
+              downloadBtn.classList.remove('pointer-events-none', 'opacity-50');
+            }
+            if (metaEl) {
+              metaEl.textContent = `${compactJson.length} bytes · ${moduleCount}×${moduleCount} modules · ECC M`;
+            }
+            return;
+          }
+        } catch (err) {
+          console.warn('Local QR generation failed, falling back to QR image URL:', err);
+        }
+
+        const fallbackUrl = `https://api.qrserver.com/v1/create-qr-code/?size=320x320&ecc=M&margin=8&data=${encodeURIComponent(compactJson)}`;
+        img.src = fallbackUrl;
+        if (downloadBtn) {
+          downloadBtn.href = fallbackUrl;
+          downloadBtn.classList.remove('pointer-events-none', 'opacity-50');
+        }
+        if (metaEl) {
+          metaEl.textContent = `${compactJson.length} bytes · ECC M`;
+        }
+      }
+
       function updateQrJsonPreview() {
         const checksumInfo = normalizeApkChecksum($('cfg-apk-checksum').value);
-        updateChecksumPreviewUI(checksumInfo);
+        updateChecksumPreviewUI(
+          checksumInfo.value
+            ? checksumInfo
+            : { raw: DEFAULT_GLOBAL_CONFIG.apkChecksum, value: DEFAULT_GLOBAL_CONFIG.apkChecksum, mode: 'base64-passthrough' }
+        );
         const c = readSettingsFromForm();
+        const effectiveChecksum = checksumInfo.value || DEFAULT_GLOBAL_CONFIG.apkChecksum;
         const qrPayload = {
           'android.app.extra.PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME': c.adminComponent,
           'android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_DOWNLOAD_LOCATION': c.apkDownloadUrl,
-          ...(checksumInfo.value
-            ? { 'android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_CHECKSUM': checksumInfo.value }
+          ...(effectiveChecksum
+            ? { 'android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_CHECKSUM': effectiveChecksum }
             : {}),
           ...(c.wifiSsid
             ? {
@@ -3451,6 +3568,7 @@
           },
         };
         $('qr-json-preview').textContent = JSON.stringify(qrPayload, null, 2);
+        renderProvisioningQrImage(JSON.stringify(qrPayload));
       }
 
       ['cfg-token-price', 'cfg-support-phone', 'cfg-apk-url', 'cfg-package-name', 'cfg-admin-component', 'cfg-apk-checksum', 'cfg-wifi-ssid', 'cfg-wifi-password'].forEach((id) => {
